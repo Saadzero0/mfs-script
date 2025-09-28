@@ -46,6 +46,17 @@ const bigMap = '{"name":"MFL Futsal 3v3","width":620,"height":270,"vertexes":[{"
 
 var currentStadium = 'training';
 var currentMapObj = JSON.parse(trainingMap);
+const duelMap = '{"name":"1v1 Duel Arena","width":320,"height":150,"spawnDistance":120,"bg":{"type":"grass","width":300,"height":130,"kickOffRadius":0,"cornerRadius":0},"vertexes":[{"x":-300,"y":130,"bCoef":0,"cMask":["wall"]},{"x":-300,"y":-130,"bCoef":0,"cMask":["wall"]},{"x":300,"y":130,"bCoef":0,"cMask":["wall"]},{"x":300,"y":-130,"bCoef":0,"cMask":["wall"]}],"segments":[{"v0":0,"v1":1,"bCoef":0.1,"cMask":["wall"],"color":"c7e6bd"},{"v0":2,"v1":3,"bCoef":0.1,"cMask":["wall"],"color":"c7e6bd"},{"v0":1,"v1":3,"bCoef":0.1,"cMask":["wall"],"color":"c7e6bd"},{"v0":0,"v1":2,"bCoef":0.1,"cMask":["wall"],"color":"c7e6bd"}],"goals":[{"p0":[-300,60],"p1":[-300,-60],"team":"red"},{"p0":[300,60],"p1":[300,-60],"team":"blue"}],"discs":[],"planes":[{"normal":[0,1],"dist":-130,"bCoef":0.1,"cMask":["ball"]},{"normal":[0,-1],"dist":-130,"bCoef":0.1,"cMask":["ball"]},{"normal":[1,0],"dist":-300,"bCoef":0.1,"cMask":["ball"]},{"normal":[-1,0],"dist":-300,"bCoef":0.1,"cMask":["ball"]}],"playerPhysics":{"bCoef":0.5,"invMass":0.5,"damping":0.96,"acceleration":0.1,"kickingAcceleration":0.07,"kickingDamping":0.96,"kickStrength":5},"ballPhysics":{"radius":6.5,"bCoef":0.5,"invMass":1,"damping":0.99,"color":"ffffff","cMask":["ball","red","blue"],"cGroup":["ball"]}}';
+
+// Duel state management - A mini state machine for the 1v1 duel system.
+var duelState = {
+    active: false, // Is a duel currently being played?
+    challenge: null, // Is there a pending challenge/approved vote? { from: playerAuth, to: playerAuth }
+    players: [], // Who is in the duel? [player1Auth, player2Auth]
+    originalRoomState: null, // Store pre-duel settings { scoreLimit, timeLimit, teamsLock }
+    originalStadium: null, // Store pre-duel map data
+    vote: null // Is a vote in progress? { voters: Map<auth, vote>, yes: 0, no: 0, timeout: null }
+};
 
 
 room.setScoreLimit(scoreLimit);
@@ -137,7 +148,11 @@ const COIN_CONFIG = {
     GOAL: 10,
     ASSIST: 5,
     WIN: 20,
-    CS: 15
+    CS: 15,
+    DAILY_LOGIN: 50,
+    STREAK_3: 25,
+    STREAK_5: 50,
+    STREAK_10: 100
 };
 
 // =================================================================================================
@@ -304,6 +319,8 @@ var streak = 0;
 var authArray = [];
 var adminList = [];
 var masterList = [];
+var clanInvitations = new Map(); // Map<playerAuth, clanTag>
+var frozenPlayers = new Set(); // Set of player IDs
 
 /* COLORS */
 const COLORS = {
@@ -372,6 +389,14 @@ var frameCount = 0;
 var lastTouches = Array(2).fill(null);
 var lastTeamTouched;
 
+// =================================================================================================
+// =================================== NEW MATCH STATS VARIABLES ===================================
+// =================================================================================================
+var matchStats = {}; // { auth: { name, goals, assists, saves, shots, team } }
+var fastestGoal = { time: Infinity, scorer: null, assist: null };
+var lastShot = null; // { player: player, time: game.scores.time }
+// =================================================================================================
+
 var speedCoefficient = 100 / (5 * (0.99 ** 60 + 1));
 var ballSpeed = 0;
 var playerRadius = 15;
@@ -401,7 +426,12 @@ function getPlayerStats(playerAuth) {
         maxWinStreak: 0,
         coins: 50,
         inventory: [],
-        activeBoosts: []
+        activeBoosts: [],
+        lastLogin: null,
+        clan: null,
+        warnings: 0,
+        friends: [],
+        friendRequests: []
     };
     if (statsData) {
         let parsedStats = JSON.parse(statsData);
@@ -412,6 +442,15 @@ function getPlayerStats(playerAuth) {
 
 function savePlayerStats(playerAuth, stats) {
     localStorage.setItem(playerAuth, JSON.stringify(stats));
+}
+
+function getClans() {
+    const clansData = localStorage.getItem('clans');
+    return clansData ? JSON.parse(clansData) : {};
+}
+
+function saveClans(clans) {
+    localStorage.setItem('clans', JSON.stringify(clans));
 }
 
 function getRankById(rankId) {
@@ -458,8 +497,9 @@ function checkAndAwardAchievements(player, eventType, value) {
             if (progress >= ach.requirement) {
                 stats.achievements.push(ach.id);
                 stats.points += ach.bonus;
+                stats.coins += ach.bonus; // Also award coins
                 savePlayerStats(playerAuth, stats);
-                room.sendAnnouncement(`🏆 Achievement Unlocked: ${ach.name} - ${ach.desc}`, player.id, COLORS.GREY, "bold", HaxNotification.CHAT);
+                room.sendAnnouncement(`🏆 Achievement Unlocked: ${ach.name} - +${ach.bonus} Points & +${ach.bonus} Coins!`, player.id, COLORS.GOLD, "bold", HaxNotification.CHAT);
                 updatePlayerRank(player);
             }
         }
@@ -623,6 +663,12 @@ function buyCommand(player, message) {
     savePlayerStats(playerAuth, stats);
 }
 
+function coinsCommand(player, message) {
+    const playerAuth = authArray[player.id][0];
+    const stats = getPlayerStats(playerAuth);
+    room.sendAnnouncement(`💰 You have ${Math.floor(stats.coins)} Coins.`, player.id, COLORS.GOLD, "bold");
+}
+
 function gambleCommand(player, message) {
     const args = message.split(" ");
     if (args.length < 3) {
@@ -680,6 +726,423 @@ function kitCommand(player, message) {
     room.sendAnnouncement(kitMsg.trim(), player.id, infoColor, 'bold');
 }
 
+function endDuel(winner) {
+    if (!duelState.active) return;
+
+    const winnerPlayer = playersAll.find(p => authArray[p.id]?.[0] === duelState.players[winner === Team.RED ? 0 : 1]);
+
+    if (winnerPlayer) {
+        room.sendAnnouncement(`🏆 ${winnerPlayer.name} wins the duel!`, null, COLORS.GOLD, "bold");
+    } else {
+        room.sendAnnouncement(`🏆 Duel is over!`, null, COLORS.GOLD, "bold");
+    }
+
+    // Stop the game, onGameStop will handle the reset.
+    setTimeout(() => { room.stopGame(); }, 1000);
+}
+
+function startDuel() {
+    if (!duelState.challenge) return;
+
+    const { from, to } = duelState.challenge;
+    const fromPlayer = playersAll.find(p => authArray[p.id][0] === from);
+    const toPlayer = playersAll.find(p => authArray[p.id][0] === to);
+
+    if (!fromPlayer || !toPlayer) {
+        room.sendAnnouncement("One of the duelists has left.", null, warningColor);
+        duelState.challenge = null;
+        return;
+    }
+
+    room.sendAnnouncement(`⚔️ A duel is starting between ${fromPlayer.name} and ${toPlayer.name}!`, null, COLORS.GOLD, "bold");
+
+    duelState.active = true;
+    duelState.players = [from, to];
+    duelState.originalRoomState = {
+        scoreLimit: room.getScores()?.scoreLimit || scoreLimit,
+        timeLimit: room.getScores()?.timeLimit || timeLimit,
+        teamsLock: true // Assuming teams are always locked
+    };
+    duelState.originalStadium = JSON.stringify(currentMapObj);
+
+    // Move all other players to spectators
+    playersAll.forEach(p => {
+        const playerAuth = authArray[p.id][0];
+        if (playerAuth !== from && playerAuth !== to) {
+            room.setPlayerTeam(p.id, Team.SPECTATORS);
+        }
+    });
+
+    // Setup duel environment
+    room.setCustomStadium(duelMap);
+    room.setScoreLimit(1); // Golden Goal
+    room.setTimeLimit(2); // 2 minutes
+    room.setTeamsLock(true);
+
+    setTimeout(() => {
+        room.setPlayerTeam(fromPlayer.id, Team.RED);
+        room.setPlayerTeam(toPlayer.id, Team.BLUE);
+        room.startGame();
+    }, 1000);
+
+    duelState.challenge = null;
+}
+
+function acceptCommand(player, message) {
+    if (duelState.active || duelState.vote) {
+        room.sendAnnouncement("A duel or vote is already in progress.", player.id, errorColor);
+        return;
+    }
+    const playerAuth = authArray[player.id][0];
+    if (duelState.challenge && duelState.challenge.to === playerAuth) {
+        startDuel();
+    } else {
+        room.sendAnnouncement("You have no pending duel invitations.", player.id, errorColor);
+    }
+}
+
+function voteCommand(player, message, commandStr) {
+    // This command is called for both !yes and !no.
+    // The `commandStr` parameter (e.g., "yes", "no"), passed from onPlayerChat, is used to determine the vote.
+    if (!duelState.vote) {
+        // Silently ignore if there's no vote, to not spam chat if people type !yes/!no
+        return;
+    }
+    const playerAuth = authArray[player.id][0];
+
+    // Only players in the current game can vote
+    if (player.team === Team.SPECTATORS) {
+        room.sendAnnouncement("Only players in the current game can vote.", player.id, errorColor);
+        return;
+    }
+
+    if (duelState.vote.voters.has(playerAuth)) {
+        room.sendAnnouncement("You have already voted.", player.id, errorColor);
+        return;
+    }
+
+    // Use the passed command string to determine the vote
+    if (commandStr === 'yes') {
+        duelState.vote.voters.set(playerAuth, 'yes');
+        duelState.vote.yes++;
+        room.sendAnnouncement(`🗳️ ${player.name} voted YES. (${duelState.vote.yes}/${duelState.vote.no})`, null, successColor);
+    } else if (commandStr === 'no') {
+        duelState.vote.voters.set(playerAuth, 'no');
+        duelState.vote.no++;
+        room.sendAnnouncement(`🗳️ ${player.name} voted NO. (${duelState.vote.yes}/${duelState.vote.no})`, null, errorColor);
+    }
+
+    const totalPlayersInGame = teamRed.length + teamBlue.length;
+    const totalVotes = duelState.vote.yes + duelState.vote.no;
+
+    // Check for vote completion
+    if (duelState.vote.yes > totalPlayersInGame / 2) {
+        clearTimeout(duelState.vote.timeout);
+        room.sendAnnouncement(`✅ Vote passed! The duel will begin after this match.`, null, successColor);
+        duelState.vote = null; // Clear vote state, but keep challenge alive
+    } else if (totalVotes >= totalPlayersInGame) {
+        // Everyone has voted, and it didn't pass
+        clearTimeout(duelState.vote.timeout);
+        room.sendAnnouncement(`❌ Vote failed (${duelState.vote.yes}-${duelState.vote.no}). The duel is cancelled.`, null, errorColor);
+        duelState.challenge = null;
+        duelState.vote = null;
+    }
+}
+
+function duelCommand(player, message) {
+    if (duelState.active || duelState.vote) {
+        room.sendAnnouncement("A duel or vote is already in progress. Please wait.", player.id, errorColor);
+        return;
+    }
+    const args = message.split(" ").slice(1);
+    const targetPlayerId = parseInt(args[0]?.substring(1));
+    const targetPlayer = room.getPlayer(targetPlayerId);
+
+    if (!targetPlayer) {
+        room.sendAnnouncement("Usage: !duel #<playerid>", player.id, warningColor);
+        return;
+    }
+    if (targetPlayer.id === player.id) {
+        room.sendAnnouncement("You can't duel yourself!", player.id, errorColor);
+        return;
+    }
+
+    const playerAuth = authArray[player.id][0];
+    const targetAuth = authArray[targetPlayer.id][0];
+    duelState.challenge = { from: playerAuth, to: targetAuth };
+
+    if (gameState === State.PLAY) {
+        // Start a vote
+        duelState.vote = { voters: new Map(), yes: 0, no: 0, timeout: null };
+        room.sendAnnouncement(`⚔️ ${player.name} challenged ${targetPlayer.name} to a duel! Players, vote now!`, null, infoColor);
+        room.sendAnnouncement(`Type !yes or !no. The vote will last 20 seconds.`, null, COLORS.GREY, "italic");
+
+        duelState.vote.timeout = setTimeout(() => {
+            const { yes, no } = duelState.vote;
+            const totalPlayers = teamRed.length + teamBlue.length;
+            if (yes > totalPlayers / 2) {
+                room.sendAnnouncement(`✅ Vote passed (${yes}-${no})! The duel will begin after this match.`, null, successColor);
+            } else {
+                room.sendAnnouncement(`❌ Vote failed (${yes}-${no}). The duel is cancelled.`, null, errorColor);
+                duelState.challenge = null; // Cancel the challenge
+            }
+            duelState.vote = null;
+        }, 20000); // 20-second vote
+    } else {
+        // No game in progress, instant challenge
+        room.sendAnnouncement(`${player.name} has challenged ${targetPlayer.name} to a 1v1 duel!`, null, infoColor);
+        room.sendAnnouncement(`${targetPlayer.name}, type !accept to start the duel.`, targetPlayer.id, COLORS.GOLD, "bold");
+    }
+}
+
+function friendCommand(player, message) {
+    const args = message.split(" ").slice(1);
+    const subCommand = args[0]?.toLowerCase();
+    const playerAuth = authArray[player.id][0];
+    let stats = getPlayerStats(playerAuth);
+
+    switch (subCommand) {
+        case 'add': {
+            const targetPlayerId = parseInt(args[1]?.substring(1));
+            const targetPlayer = room.getPlayer(targetPlayerId);
+            if (!targetPlayer) {
+                room.sendAnnouncement("Player not found. Usage: !friend add #<id>", player.id, errorColor);
+                return;
+            }
+            const targetAuth = authArray[targetPlayer.id][0];
+            if (stats.friends.includes(targetAuth)) {
+                room.sendAnnouncement("You are already friends with this player.", player.id, errorColor);
+                return;
+            }
+            let targetStats = getPlayerStats(targetAuth);
+            if (targetStats.playerName !== targetPlayer.name) {
+                targetStats.playerName = targetPlayer.name;
+            }
+            if (targetStats.friendRequests.includes(playerAuth)) {
+                room.sendAnnouncement("You have already sent a friend request.", player.id, errorColor);
+                return;
+            }
+
+            targetStats.friendRequests.push(playerAuth);
+            savePlayerStats(targetAuth, targetStats);
+            room.sendAnnouncement(`Friend request sent to ${targetPlayer.name}.`, player.id, successColor);
+            room.sendAnnouncement(`${player.name} sent you a friend request. Type !friend accept #${player.id}`, targetPlayer.id, infoColor);
+            break;
+        }
+        case 'accept': {
+            const targetPlayerId = parseInt(args[1]?.substring(1));
+            const targetPlayer = room.getPlayer(targetPlayerId);
+            if (!targetPlayer) {
+                room.sendAnnouncement("Player not found. Usage: !friend accept #<id>", player.id, errorColor);
+                return;
+            }
+            const targetAuth = authArray[targetPlayer.id][0];
+            if (!stats.friendRequests.includes(targetAuth)) {
+                room.sendAnnouncement("You don't have a friend request from this player.", player.id, errorColor);
+                return;
+            }
+
+            let targetStats = getPlayerStats(targetAuth);
+            stats.friends.push(targetAuth);
+            targetStats.friends.push(playerAuth);
+            stats.friendRequests = stats.friendRequests.filter(req => req !== targetAuth);
+
+            savePlayerStats(playerAuth, stats);
+            savePlayerStats(targetAuth, targetStats);
+            room.sendAnnouncement(`You are now friends with ${targetPlayer.name}!`, player.id, successColor);
+            room.sendAnnouncement(`You are now friends with ${player.name}!`, targetPlayer.id, successColor);
+            break;
+        }
+        case 'remove': {
+            const targetPlayerId = parseInt(args[1]?.substring(1));
+            const targetPlayer = room.getPlayer(targetPlayerId);
+            if (!targetPlayer) {
+                room.sendAnnouncement("Player not found. Usage: !friend remove #<id>", player.id, errorColor);
+                return;
+            }
+            const targetAuth = authArray[targetPlayer.id][0];
+            if (!stats.friends.includes(targetAuth)) {
+                room.sendAnnouncement("You are not friends with this player.", player.id, errorColor);
+                return;
+            }
+
+            let targetStats = getPlayerStats(targetAuth);
+            stats.friends = stats.friends.filter(f => f !== targetAuth);
+            targetStats.friends = targetStats.friends.filter(f => f !== playerAuth);
+
+            savePlayerStats(playerAuth, stats);
+            savePlayerStats(targetAuth, targetStats);
+            room.sendAnnouncement(`You have removed ${targetPlayer.name} from your friends list.`, player.id, announcementColor);
+            room.sendAnnouncement(`${player.name} has removed you from their friends list.`, targetPlayer.id, announcementColor);
+            break;
+        }
+        case 'list': {
+            if (stats.friends.length === 0) {
+                room.sendAnnouncement("You have no friends yet.", player.id, infoColor);
+                return;
+            }
+            let friendListStr = "--- Your Friends ---\n";
+            stats.friends.forEach(friendAuth => {
+                const friendStats = getPlayerStats(friendAuth);
+                const friendName = friendStats.playerName || "Unknown Player";
+                const isOnline = playersAll.some(p => authArray[p.id]?.[0] === friendAuth);
+                friendListStr += `${friendName} - ${isOnline ? "🟢 Online" : "⚫ Offline"}\n`;
+            });
+            room.sendAnnouncement(friendListStr.trim(), player.id, COLORS.LIME_LIGHT);
+            break;
+        }
+        default:
+            room.sendAnnouncement("Friend Commands: add, accept, remove, list.", player.id, infoColor);
+            break;
+    }
+}
+
+function clanCommand(player, message) {
+    const args = message.split(" ").slice(1);
+    const subCommand = args[0]?.toLowerCase();
+    const playerAuth = authArray[player.id][0];
+    let stats = getPlayerStats(playerAuth);
+    let clans = getClans();
+
+    switch (subCommand) {
+        case 'create': {
+            const tag = args[1];
+            const name = args.slice(2).join(" ");
+            if (!tag || !name) {
+                room.sendAnnouncement("Usage: !clan create <tag> <name>", player.id, warningColor);
+                return;
+            }
+            if (stats.clan) {
+                room.sendAnnouncement("You are already in a clan.", player.id, errorColor);
+                return;
+            }
+            if (clans[tag.toUpperCase()]) {
+                room.sendAnnouncement("A clan with that tag already exists.", player.id, errorColor);
+                return;
+            }
+            if (tag.length > 4) {
+                room.sendAnnouncement("Clan tag cannot be longer than 4 characters.", player.id, errorColor);
+                return;
+            }
+
+            const upperTag = tag.toUpperCase();
+            clans[upperTag] = {
+                name: name,
+                owner: playerAuth,
+                members: [playerAuth]
+            };
+            stats.clan = upperTag;
+            saveClans(clans);
+            savePlayerStats(playerAuth, stats);
+            room.sendAnnouncement(`Clan [${upperTag}] ${name} created successfully!`, null, successColor);
+            break;
+        }
+        case 'invite': {
+            if (!stats.clan) {
+                room.sendAnnouncement("You are not in a clan.", player.id, errorColor);
+                return;
+            }
+            const clan = clans[stats.clan];
+            if (clan.owner !== playerAuth) {
+                room.sendAnnouncement("Only the clan owner can invite players.", player.id, errorColor);
+                return;
+            }
+            const targetPlayerId = parseInt(args[1]?.substring(1));
+            const targetPlayer = room.getPlayer(targetPlayerId);
+            if (!targetPlayer) {
+                room.sendAnnouncement("Player not found.", player.id, errorColor);
+                return;
+            }
+            const targetAuth = authArray[targetPlayer.id][0];
+            const targetStats = getPlayerStats(targetAuth);
+            if (targetStats.clan) {
+                room.sendAnnouncement(`${targetPlayer.name} is already in a clan.`, player.id, errorColor);
+                return;
+            }
+
+            clanInvitations.set(targetAuth, stats.clan);
+            room.sendAnnouncement(`Invitation sent to ${targetPlayer.name}.`, player.id, successColor);
+            room.sendAnnouncement(`You have been invited to join [${stats.clan}] ${clan.name}. Type !clan accept ${stats.clan} to join.`, targetPlayer.id, infoColor);
+            break;
+        }
+        case 'accept': {
+            const tagToAccept = args[1]?.toUpperCase();
+            if (!tagToAccept) {
+                room.sendAnnouncement("Usage: !clan accept <tag>", player.id, warningColor);
+                return;
+            }
+            if (stats.clan) {
+                room.sendAnnouncement("You are already in a clan.", player.id, errorColor);
+                return;
+            }
+            const invitedTo = clanInvitations.get(playerAuth);
+            if (invitedTo !== tagToAccept) {
+                room.sendAnnouncement(`You don't have an invitation for [${tagToAccept}].`, player.id, errorColor);
+                return;
+            }
+            const clan = clans[tagToAccept];
+            if (!clan) {
+                room.sendAnnouncement(`Clan [${tagToAccept}] no longer exists.`, player.id, errorColor);
+                return;
+            }
+
+            clan.members.push(playerAuth);
+            stats.clan = tagToAccept;
+            saveClans(clans);
+            savePlayerStats(playerAuth, stats);
+            clanInvitations.delete(playerAuth);
+            room.sendAnnouncement(`${player.name} has joined [${tagToAccept}] ${clan.name}!`, null, announcementColor);
+            break;
+        }
+        case 'leave': {
+            if (!stats.clan) {
+                room.sendAnnouncement("You are not in a clan.", player.id, errorColor);
+                return;
+            }
+            const clan = clans[stats.clan];
+            if (clan.owner === playerAuth) {
+                room.sendAnnouncement("You cannot leave the clan you own. Use !clan disband instead.", player.id, errorColor);
+                return;
+            }
+
+            clan.members = clan.members.filter(m => m !== playerAuth);
+            const leftClanTag = stats.clan;
+            stats.clan = null;
+            saveClans(clans);
+            savePlayerStats(playerAuth, stats);
+            room.sendAnnouncement(`${player.name} has left [${leftClanTag}].`, null, announcementColor);
+            break;
+        }
+        case 'disband': {
+            if (!stats.clan) {
+                room.sendAnnouncement("You are not in a clan.", player.id, errorColor);
+                return;
+            }
+            const clanTag = stats.clan;
+            const clan = clans[clanTag];
+            if (clan.owner !== playerAuth) {
+                room.sendAnnouncement("Only the clan owner can disband the clan.", player.id, errorColor);
+                return;
+            }
+
+            // Remove clan from all members
+            clan.members.forEach(memberAuth => {
+                let memberStats = getPlayerStats(memberAuth);
+                memberStats.clan = null;
+                savePlayerStats(memberAuth, memberStats);
+            });
+
+            delete clans[clanTag];
+            saveClans(clans);
+            room.sendAnnouncement(`Clan [${clanTag}] has been disbanded.`, null, announcementColor);
+            break;
+        }
+        default:
+            room.sendAnnouncement("Clan Commands: create, invite, accept, leave, disband.", player.id, infoColor);
+            break;
+    }
+}
+
 function equipCommand(player, message) {
     const args = message.split(" ").slice(1);
     if (args.length < 2) {
@@ -709,7 +1172,14 @@ function equipCommand(player, message) {
 
         // Kits are free and don't need to be in inventory for this setup
         const validKits = ['theme_madrid', 'theme_milan', 'theme_classic'];
-        if (!validKits.includes(itemId)) {
+        const masterKits = ['theme_russia'];
+
+        if (masterKits.includes(itemId) && getRole(player) < Role.MASTER) {
+            room.sendAnnouncement("❌ This is a master-only kit.", player.id, errorColor, "bold");
+            return;
+        }
+
+        if (!validKits.includes(itemId) && !masterKits.includes(itemId)) {
             room.sendAnnouncement("❌ Invalid kit ID.", player.id, errorColor, "bold");
             return;
         }
@@ -769,6 +1239,90 @@ function setAdminCommand(player, message) {
     } else {
         room.sendAnnouncement(`Wrong number of arguments. Use !setadmin #id`, player.id, errorColor, 'bold', HaxNotification.CHAT);
     }
+}
+
+function removeAdminCommand(player, message) {
+    const args = message.split(" ").slice(1);
+    if (args.length === 0 || !args[0].startsWith("#")) {
+        room.sendAnnouncement("Usage: !removeadmin #<id>", player.id, warningColor);
+        return;
+    }
+    const targetId = parseInt(args[0].substring(1));
+    const targetPlayer = room.getPlayer(targetId);
+    if (!targetPlayer) {
+        room.sendAnnouncement(`Player with ID ${targetId} not found.`, player.id, errorColor);
+        return;
+    }
+    const targetAuth = authArray[targetPlayer.id][0];
+    const adminIndex = adminList.findIndex(admin => admin[0] === targetAuth);
+
+    if (adminIndex === -1) {
+        room.sendAnnouncement(`${targetPlayer.name} is not an admin.`, player.id, errorColor);
+        return;
+    }
+
+    adminList.splice(adminIndex, 1);
+    room.setPlayerAdmin(targetPlayer.id, false); // Demote them
+    room.sendAnnouncement(`${targetPlayer.name} is no longer an admin.`, null, successColor);
+}
+
+function purgeCommand(player, message) {
+    const args = message.split(" ").slice(1);
+    if (args.length === 0 || !args[0].startsWith("#")) {
+        room.sendAnnouncement("Usage: !purge #<id>", player.id, warningColor);
+        return;
+    }
+    const targetId = parseInt(args[0].substring(1));
+    const targetPlayer = room.getPlayer(targetId);
+    if (!targetPlayer) {
+        room.sendAnnouncement(`Player with ID ${targetId} not found.`, player.id, errorColor);
+        return;
+    }
+    const targetAuth = authArray[targetPlayer.id][0];
+    localStorage.removeItem(targetAuth);
+    room.sendAnnouncement(`All data for ${targetPlayer.name} has been wiped.`, null, successColor);
+}
+
+function addCoinsCommand(player, message) {
+    const args = message.split(" ").slice(1);
+    if (args.length < 2 || !args[0].startsWith("#")) {
+        room.sendAnnouncement("Usage: !addcoins #<id> <amount>", player.id, warningColor);
+        return;
+    }
+    const targetId = parseInt(args[0].substring(1));
+    const amount = parseInt(args[1]);
+    const targetPlayer = room.getPlayer(targetId);
+
+    if (!targetPlayer || isNaN(amount)) {
+        room.sendAnnouncement("Invalid player or amount.", player.id, errorColor);
+        return;
+    }
+    const targetAuth = authArray[targetPlayer.id][0];
+    let stats = getPlayerStats(targetAuth);
+    stats.coins += amount;
+    savePlayerStats(targetAuth, stats);
+    room.sendAnnouncement(`Gave ${amount} coins to ${targetPlayer.name}. New balance: ${Math.floor(stats.coins)}`, null, successColor);
+}
+
+function setCoinsCommand(player, message) {
+    const args = message.split(" ").slice(1);
+    if (args.length < 2 || !args[0].startsWith("#")) {
+        room.sendAnnouncement("Usage: !setcoins #<id> <amount>", player.id, warningColor);
+        return;
+    }
+    const targetId = parseInt(args[0].substring(1));
+    const amount = parseInt(args[1]);
+    const targetPlayer = room.getPlayer(targetId);
+
+    if (!targetPlayer || isNaN(amount)) {
+        room.sendAnnouncement("Invalid player or amount.", player.id, errorColor);
+        return;
+    }
+    const targetAuth = authArray[targetPlayer.id][0];
+    let stats = getPlayerStats(targetAuth);
+    stats.coins = amount;
+    savePlayerStats(targetAuth, stats);
+    room.sendAnnouncement(`Set ${targetPlayer.name}'s coin balance to ${amount}.`, null, successColor);
 }
 
 function setRankCommand(player, message) {
@@ -930,6 +1484,125 @@ function unmuteCommand(player, message) {
     }
 }
 
+function giveCoinsCommand(player, message) {
+    const args = message.split(" ").slice(1);
+    if (args.length < 2 || !args[0].startsWith("#")) {
+        room.sendAnnouncement("Usage: !givecoins #<id> <amount>", player.id, warningColor);
+        return;
+    }
+    const targetId = parseInt(args[0].substring(1));
+    const amount = parseInt(args[1]);
+    const targetPlayer = room.getPlayer(targetId);
+
+    if (!targetPlayer || isNaN(amount) || amount <= 0) {
+        room.sendAnnouncement("Invalid player or amount. Amount must be a positive number.", player.id, errorColor);
+        return;
+    }
+    addCoinsCommand(player, message); // Reuse master command logic but with admin permissions
+}
+
+function warnCommand(player, message) {
+    const args = message.split(" ").slice(1);
+    if (args.length < 2 || !args[0].startsWith("#")) {
+        room.sendAnnouncement("Usage: !warn #<id> <reason>", player.id, warningColor);
+        return;
+    }
+    const targetId = parseInt(args[0].substring(1));
+    const reason = args.slice(1).join(" ");
+    const targetPlayer = room.getPlayer(targetId);
+    if (!targetPlayer) {
+        room.sendAnnouncement("Player not found.", player.id, errorColor);
+        return;
+    }
+
+    const targetAuth = authArray[targetPlayer.id][0];
+    let stats = getPlayerStats(targetAuth);
+    stats.warnings = (stats.warnings || 0) + 1;
+    savePlayerStats(targetAuth, stats);
+
+    room.sendAnnouncement(`⚠️ ${targetPlayer.name} has been warned for: ${reason}. (Total: ${stats.warnings})`, null, warningColor);
+}
+
+function freezeCommand(player, message) {
+    const args = message.split(" ").slice(1);
+    if (args.length === 0 || !args[0].startsWith("#")) {
+        room.sendAnnouncement("Usage: !freeze #<id> or !unfreeze #<id>", player.id, warningColor);
+        return;
+    }
+    const targetId = parseInt(args[0].substring(1));
+    const targetPlayer = room.getPlayer(targetId);
+    if (!targetPlayer) {
+        room.sendAnnouncement("Player not found.", player.id, errorColor);
+        return;
+    }
+
+    const isUnfreeze = message.startsWith('!unfreeze');
+    if (isUnfreeze) {
+        if (frozenPlayers.has(targetId)) {
+            frozenPlayers.delete(targetId);
+            room.setPlayerDiscProperties(targetId, { invMass: 0.5 });
+            room.sendAnnouncement(`✅ ${targetPlayer.name} has been unfrozen.`, null, successColor);
+        } else {
+            room.sendAnnouncement(`${targetPlayer.name} is not frozen.`, player.id, errorColor);
+        }
+    } else {
+        if (!frozenPlayers.has(targetId)) {
+            frozenPlayers.add(targetId);
+            room.setPlayerDiscProperties(targetId, { invMass: 0 });
+            room.sendAnnouncement(`🥶 ${targetPlayer.name} has been frozen.`, null, warningColor);
+        } else {
+            room.sendAnnouncement(`${targetPlayer.name} is already frozen.`, player.id, errorColor);
+        }
+    }
+}
+
+function setScoreCommand(player, message) {
+    const args = message.split(" ").slice(1);
+    if (args.length < 2) {
+        room.sendAnnouncement("Usage: !setscore <red|blue> <score>", player.id, warningColor);
+        return;
+    }
+    const team = args[0].toLowerCase();
+    const score = parseInt(args[1]);
+    if (isNaN(score) || (team !== 'red' && team !== 'blue')) {
+        room.sendAnnouncement("Invalid team or score.", player.id, errorColor);
+        return;
+    }
+    const scores = room.getScores();
+    room.setScore(team === 'red' ? score : scores.red, team === 'blue' ? score : scores.blue);
+    room.sendAnnouncement("Score has been updated.", null, successColor);
+}
+
+function setTimeCommand(player, message) {
+    const args = message.split(" ").slice(1);
+    if (args.length < 1) {
+        room.sendAnnouncement("Usage: !settime <minutes>", player.id, warningColor);
+        return;
+    }
+    const time = parseInt(args[0]);
+    if (isNaN(time)) {
+        room.sendAnnouncement("Invalid time.", player.id, errorColor);
+        return;
+    }
+    room.setTimeLimit(time);
+    room.sendAnnouncement(`Time limit set to ${time} minutes.`, null, successColor);
+}
+
+function setLimitCommand(player, message) {
+    const args = message.split(" ").slice(1);
+    if (args.length < 1) {
+        room.sendAnnouncement("Usage: !setlimit <score>", player.id, warningColor);
+        return;
+    }
+    const limit = parseInt(args[0]);
+    if (isNaN(limit)) {
+        room.sendAnnouncement("Invalid score limit.", player.id, errorColor);
+        return;
+    }
+    room.setScoreLimit(limit);
+    room.sendAnnouncement(`Score limit set to ${limit}.`, null, successColor);
+}
+
 function clearbansCommand(player, message) {
     room.clearBans();
     room.sendAnnouncement('✔️ All bans cleared!', null, announcementColor, 'bold', null);
@@ -938,24 +1611,42 @@ function clearbansCommand(player, message) {
 
 /* LEADERBOARDS & STATS DISPLAY */
 
-function statsLeaderboardCommand(player, message) {
-    const command = message.split(/ +/)[0].substring(1).toLowerCase();
-    printRankings(command, player.id);
+function leaderboardCommand(player, message) {
+    const args = message.split(/ +/).slice(1);
+    if (args.length === 0) {
+        room.sendAnnouncement("Usage: !top <stat>. Available stats: points, games, wins, winrate, goals, assists, cs, coins.", player.id, warningColor, "bold");
+        return;
+    }
+    const stat = args[0].toLowerCase();
+    const validStats = {
+        "points": { key: "points", name: "Points" },
+        "games": { key: "games", name: "Games Played" },
+        "wins": { key: "wins", name: "Wins" },
+        "winrate": { key: "winrate", name: "Win Rate" },
+        "goals": { key: "goals", name: "Goals" },
+        "assists": { key: "assists", name: "Assists" },
+        "cs": { key: "CS", name: "Clean Sheets" },
+        "coins": { key: "coins", name: "Coins" }
+    };
+
+    if (!validStats[stat]) {
+        room.sendAnnouncement(`Invalid stat. Available: ${Object.keys(validStats).join(', ')}`, player.id, errorColor, "bold");
+        return;
+    }
+
+    printRankings(validStats[stat].key, validStats[stat].name, player.id);
 }
 
-function printRankings(statKey, playerIdToAnnounceTo = 0) {
+function printRankings(statKey, statName, playerIdToAnnounceTo = 0) {
     try {
-        const keyMap = { "cs": "CS", "wl": "winrate", "coins": "coins" };
-        const statKeyForStorage = keyMap[statKey] || statKey;
-
         var leaderboard = [];
         for (var i = 0; i < localStorage.length; i++) {
             var keyAuth = localStorage.key(i);
             if (keyAuth && keyAuth.length > 30 && typeof keyAuth === 'string' && !keyAuth.startsWith("hb_")) {
                 try {
                     const stats = JSON.parse(localStorage.getItem(keyAuth));
-                    if (stats && stats.playerName && stats[statKeyForStorage] !== undefined) {
-                        leaderboard.push({ name: stats.playerName, value: stats[statKeyForStorage] });
+                    if (stats && stats.playerName && stats[statKey] !== undefined) {
+                        leaderboard.push({ name: stats.playerName, value: stats[statKey] });
                     }
                 } catch (e) {
                     // Ignore parsing errors
@@ -964,7 +1655,7 @@ function printRankings(statKey, playerIdToAnnounceTo = 0) {
         }
 
         if (leaderboard.length === 0) {
-            room.sendAnnouncement('Not enough player data to show rankings for ' + statKey + '!', playerIdToAnnounceTo, errorColor, 'bold', HaxNotification.CHAT);
+            room.sendAnnouncement('Not enough player data to show rankings for ' + statName + '!', playerIdToAnnounceTo, errorColor, 'bold', HaxNotification.CHAT);
             return;
         }
 
@@ -975,10 +1666,12 @@ function printRankings(statKey, playerIdToAnnounceTo = 0) {
             return b.value - a.value;
         });
 
-        var rankingString = `🏆 Top 5 for ${statKeyForStorage.charAt(0).toUpperCase() + statKeyForStorage.slice(1)}:\n`;
+        var rankingString = `🏆 Top 5 for ${statName}:\n`;
         for (let i = 0; i < Math.min(5, leaderboard.length); i++) {
             let pData = leaderboard[i];
-            rankingString += `#${i + 1} ${pData.name}: ${pData.value}\n`;
+            let value = pData.value;
+            if (statKey === 'coins') value = Math.floor(value);
+            rankingString += `#${i + 1} ${pData.name}: ${value}\n`;
         }
         rankingString = rankingString.trim();
 
@@ -997,6 +1690,10 @@ var commands = {
     // Master Commands
     malak: { aliases: [], roles: Role.PLAYER, desc: "Claims master privileges. Usage: !malak <password>", function: masterCommand },
     setrank: { aliases: [], roles: Role.MASTER, desc: "Sets a player's rank. Usage: !setrank #<id> <rankid>", function: setRankCommand },
+    removeadmin: { aliases: [], roles: Role.MASTER, desc: "Removes a player's admin status. Usage: !removeadmin #<id>", function: removeAdminCommand },
+    purge: { aliases: ['wipedata'], roles: Role.MASTER, desc: "Wipes a player's data. Usage: !purge #<id>", function: purgeCommand },
+    addcoins: { aliases: [], roles: Role.MASTER, desc: "Adds coins to a player. Usage: !addcoins #<id> <amount>", function: addCoinsCommand },
+    setcoins: { aliases: [], roles: Role.MASTER, desc: "Sets a player's coins. Usage: !setcoins #<id> <amount>", function: setCoinsCommand },
 
     // Admin Commands
     setadmin: { aliases: ["admin"], roles: Role.ADMIN_TEMP, desc: "Sets a player as a permanent admin. Usage: !setadmin #<id>", function: setAdminCommand },
@@ -1007,22 +1704,33 @@ var commands = {
     mute: { aliases: [], roles: Role.ADMIN_TEMP, desc: `Mutes a player. Usage: !mute [time] #<id>`, function: muteCommand },
     unmute: { aliases: [], roles: Role.ADMIN_TEMP, desc: `Unmutes a player. Usage: !unmute #<id>`, function: unmuteCommand },
     clearbans: { aliases: [], roles: Role.ADMIN_TEMP, desc: `Unbans everyone.`, function: clearbansCommand },
+    warn: { aliases: [], roles: Role.ADMIN_TEMP, desc: "Warns a player. Usage: !warn #<id> <reason>", function: warnCommand },
+    freeze: { aliases: [], roles: Role.ADMIN_TEMP, desc: "Freezes a player. Usage: !freeze #<id>", function: freezeCommand },
+    unfreeze: { aliases: [], roles: Role.ADMIN_TEMP, desc: "Unfreezes a player. Usage: !unfreeze #<id>", function: freezeCommand },
+    setscore: { aliases: [], roles: Role.ADMIN_TEMP, desc: "Sets the score. Usage: !setscore <red|blue> <score>", function: setScoreCommand },
+    settime: { aliases: [], roles: Role.ADMIN_TEMP, desc: "Sets the time limit. Usage: !settime <minutes>", function: setTimeCommand },
+    setlimit: { aliases: [], roles: Role.ADMIN_TEMP, desc: "Sets the score limit. Usage: !setlimit <score>", function: setLimitCommand },
+    givecoins: { aliases: [], roles: Role.ADMIN_TEMP, desc: "Gives coins to a player. Usage: !givecoins #<id> <amount>", function: giveCoinsCommand },
 
     // Player Commands
     help: { aliases: ['commands'], roles: Role.PLAYER, desc: `Shows available commands.`, function: helpCommand },
     me: { aliases: ['stat', 'stats'], roles: Role.PLAYER, desc: `Shows your global stats.`, function: (player, msg) => { printPlayerStats(null, player) } },
-    goals: { aliases: [], roles: Role.PLAYER, desc: `Shows top 5 players by goals.`, function: statsLeaderboardCommand },
-    assists: { aliases: [], roles: Role.PLAYER, desc: `Shows top 5 players by assists.`, function: statsLeaderboardCommand },
-    cs: { aliases: [], roles: Role.PLAYER, desc: `Shows top 5 players by clean sheets.`, function: statsLeaderboardCommand },
-    games: { aliases: [], roles: Role.PLAYER, desc: `Shows top 5 players by games played.`, function: statsLeaderboardCommand },
+    top: { aliases: ['leaderboard', 'lb'], roles: Role.PLAYER, desc: 'Shows top 5 players for a stat. Usage: !top <stat>', function: leaderboardCommand },
     afk: { aliases: [], roles: Role.PLAYER, desc: `Toggles your AFK status.`, function: afkCommand },
     bb: { aliases: ['bye'], roles: Role.PLAYER, desc: `Makes you leave the room.`, function: leaveCommand },
     ranks: { aliases: [], roles: Role.PLAYER, desc: "Displays all available ranks.", function: ranksCommand },
     shop: { aliases: ['store'], roles: Role.PLAYER, desc: 'Displays the item shop.', function: shopCommand },
     buy: { aliases: [], roles: Role.PLAYER, desc: 'Buys an item from the shop. Usage: !buy <item_id>', function: buyCommand },
+    coins: { aliases: ['bal', 'balance'], roles: Role.PLAYER, desc: 'Checks your coin balance.', function: coinsCommand },
     gamble: { aliases: [], roles: Role.PLAYER, desc: 'Gamble your coins. Usage: !gamble <amount> <rate>', function: gambleCommand },
     kit: { aliases: [], roles: Role.PLAYER, desc: 'Shows available team kits.', function: kitCommand },
     equip: { aliases: [], roles: Role.PLAYER, desc: 'Equips a purchased item. Usage: !equip <type> <id>', function: equipCommand },
+    clan: { aliases: [], roles: Role.PLAYER, desc: 'Manage clans. Usage: !clan <subcommand>', function: clanCommand },
+    duel: { aliases: [], roles: Role.PLAYER, desc: 'Challenge a player to a 1v1 duel. Usage: !duel #<playerid>', function: duelCommand },
+    accept: { aliases: [], roles: Role.PLAYER, desc: 'Accept a pending duel invitation.', function: acceptCommand },
+    yes: { aliases: [], roles: Role.PLAYER, desc: 'Vote yes in a duel poll.', function: voteCommand },
+    no: { aliases: [], roles: Role.PLAYER, desc: 'Vote no in a duel poll.', function: voteCommand },
+    friend: { aliases: [], roles: Role.PLAYER, desc: 'Manage friends. Usage: !friend <subcommand>', function: friendCommand },
 };
 
 
@@ -1037,6 +1745,50 @@ if (typeof String.prototype.replaceAll != 'function') {
         var target = this;
         return target.split(search).join(replacement);
     };
+}
+
+function isShotOnGoal(kickingPlayer) {
+    if (!kickingPlayer || kickingPlayer.team === Team.SPECTATORS) return false;
+
+    const ball = room.getBallPosition();
+    const ballProps = room.getDiscProperties(0);
+    const opponentTeam = kickingPlayer.team === Team.RED ? Team.BLUE : Team.RED;
+    // Assumes Red goal is index 0 and Blue goal is index 1
+    const goal = opponentTeam === Team.RED ? currentMapObj.goals[0] : currentMapObj.goals[1];
+
+    if (!goal || !currentMapObj || !currentMapObj.goals || currentMapObj.goals.length < 2) return false;
+
+    const goalLineX = goal.p0[0];
+    const goalY1 = Math.min(goal.p0[1], goal.p1[1]);
+    const goalY2 = Math.max(goal.p0[1], goal.p1[1]);
+
+    // Check if ball is moving towards the opponent's goal
+    if ((opponentTeam === Team.RED && ballProps.xspeed >= 0) || (opponentTeam === Team.BLUE && ballProps.xspeed <= 0)) {
+        return false;
+    }
+
+    // Avoid division by zero
+    if (ballProps.xspeed === 0) return false;
+
+    // Time to reach goal line
+    const timeToGoal = (goalLineX - ball.x) / ballProps.xspeed;
+    if (timeToGoal < 0) return false; // Already past the goal line
+
+    const projectedY = ball.y + ballProps.yspeed * timeToGoal;
+
+    // Check if the projected Y is within the goal posts
+    return projectedY > goalY1 && projectedY < goalY2;
+}
+
+function getFlagEmoji(countryCode) {
+    if (!countryCode || countryCode.length !== 2 || countryCode === 'XX') return '🌎'; // Default to globe
+    // Convert country code to regional indicator symbols
+    try {
+        const codePoints = countryCode.toUpperCase().split('').map(char => 0x1F1E6 + char.charCodeAt(0) - 'A'.charCodeAt(0));
+        return String.fromCodePoint(...codePoints);
+    } catch (e) {
+        return '🌎'; // Fallback
+    }
 }
 
 function getCommand(commandStr) {
@@ -1133,6 +1885,55 @@ function checkTime() {
     }
 }
 
+function calculateAndAnnounceAwards() {
+    if (Object.keys(matchStats).length === 0) return;
+
+    let awards = {
+        mvp: { name: null, score: -1 },
+        playmaker: { name: null, assists: -1 },
+        ironWall: { name: null, saves: -1 }
+    };
+
+    for (const auth in matchStats) {
+        const stats = matchStats[auth];
+        const mvpScore = (stats.goals * 10) + (stats.assists * 5) + (stats.saves * 3);
+
+        if (mvpScore > awards.mvp.score) {
+            awards.mvp = { name: stats.name, score: mvpScore };
+        }
+        if (stats.assists > awards.playmaker.assists) {
+            awards.playmaker = { name: stats.name, assists: stats.assists };
+        }
+        if (stats.saves > awards.ironWall.saves) {
+            awards.ironWall = { name: stats.name, saves: stats.saves };
+        }
+    }
+
+    // Announce Awards
+    room.sendAnnouncement("--- 🏆 Match Awards 🏆 ---", null, COLORS.GOLD, "bold");
+
+    if (awards.mvp.name) {
+        room.sendAnnouncement(`⭐ Man of the Match: ${awards.mvp.name}`, null, COLORS.LIME_LIGHT, "bold");
+    }
+    if (awards.playmaker.name && awards.playmaker.assists > 0) {
+        room.sendAnnouncement(`🎯 Playmaker: ${awards.playmaker.name} (${awards.playmaker.assists} assists)`, null, COLORS.LIME_LIGHT, "bold");
+    }
+    if (awards.ironWall.name && awards.ironWall.saves > 0) {
+        room.sendAnnouncement(`🛡️ Iron Wall: ${awards.ironWall.name} (${awards.ironWall.saves} saves)`, null, COLORS.LIME_LIGHT, "bold");
+    }
+
+    // Announce Fastest Goal
+    if (fastestGoal.time !== Infinity && fastestGoal.scorer) {
+        let assistText = fastestGoal.assist ? ` (assist by ${fastestGoal.assist.name})` : '';
+        room.sendAnnouncement(`⚡ Fastest Goal: ${fastestGoal.scorer.name} at ${getTimeGame(fastestGoal.time)}${assistText}`, null, COLORS.LIME_LIGHT, "bold");
+    }
+
+    // Auto GG
+    setTimeout(() => {
+        room.sendAnnouncement("🤖 GG! A new game will start shortly.", null, COLORS.GREY, "italic");
+    }, 1000); // Delay slightly
+}
+
 function instantRestart() {
     room.stopGame();
     startTimeout = setTimeout(() => { room.startGame(); }, 10);
@@ -1144,6 +1945,16 @@ function resumeGame() {
 }
 
 function endGame(winner) {
+    if (duelState.vote) {
+        clearTimeout(duelState.vote.timeout);
+        duelState.vote = null;
+        duelState.challenge = null;
+        room.sendAnnouncement("Game ended, duel vote cancelled.", null, warningColor);
+    }
+    if (duelState.active) {
+        endDuel(winner);
+        return; // Stop normal game-end logic
+    }
     if (players.length >= 2 * teamSize - 1) activateChooseMode();
     const scores = room.getScores();
     if (game) game.scores = scores;
@@ -1161,6 +1972,17 @@ function endGame(winner) {
         if (winner !== Team.SPECTATORS && p.team === winner) {
             stats.winStreak = (stats.winStreak || 0) + 1;
             earnings += COIN_CONFIG.WIN;
+
+            // Win Streak Bonus Logic
+            let streakBonus = 0;
+            if (stats.winStreak === 3) streakBonus = COIN_CONFIG.STREAK_3;
+            else if (stats.winStreak === 5) streakBonus = COIN_CONFIG.STREAK_5;
+            else if (stats.winStreak === 10) streakBonus = COIN_CONFIG.STREAK_10;
+
+            if (streakBonus > 0) {
+                earnings += streakBonus;
+                room.sendAnnouncement(`🔥 Win Streak Bonus (${stats.winStreak} wins): +${streakBonus} Coins!`, p.id, COLORS.GOLD, "bold");
+            }
         } else {
             stats.winStreak = 0;
         }
@@ -1197,6 +2019,7 @@ function endGame(winner) {
         room.sendAnnouncement('💤 Draw limit reached!', null, announcementColor, 'bold', HaxNotification.CHAT);
     }
     updateStats();
+    calculateAndAnnounceAwards();
 }
 
 /* CHOOSING FUNCTIONS */
@@ -1322,8 +2145,8 @@ function getStartingLineups() {
 /* TEAM BALANCE LOGIC */
 
 function balanceTeams() {
-    if (chooseMode) return;
-    
+    if (chooseMode || duelState.active) return;
+
     // FIX FOR 1v0: If one player is here, put them on a team and start.
     if (players.length === 1 && teamRed.length === 0 && teamBlue.length === 0) {
         room.setPlayerTeam(players[0].id, Team.RED);
@@ -1354,6 +2177,8 @@ function balanceTeams() {
 }
 
 function handlePlayersJoin() {
+    if (duelState.active) return; // Don't switch maps or balance during duels
+
     // Map switching logic
     const totalPlayers = playersAll.length; // Use all players for map logic
     if (totalPlayers <= 1 && currentStadium !== 'training') {
@@ -1371,6 +2196,20 @@ function handlePlayersJoin() {
 }
 
 function handlePlayersLeave() {
+    if (duelState.active) {
+        const [p1Auth, p2Auth] = duelState.players;
+        const p1Found = playersAll.some(p => authArray[p.id]?.[0] === p1Auth);
+        const p2Found = playersAll.some(p => authArray[p.id]?.[0] === p2Auth);
+
+        if (!p1Found || !p2Found) {
+            room.sendAnnouncement("A duelist has left. The duel is over.", null, warningColor);
+            const winnerTeam = !p1Found ? Team.BLUE : Team.RED;
+            endGame(winnerTeam);
+            if (gameState !== State.STOP) room.stopGame();
+        }
+        return;
+    }
+
     // Check if game should be cancelled
     if (gameState != State.STOP && (teamRed.length === 0 || teamBlue.length === 0)) {
         cancelGameVariable = true;
@@ -1563,8 +2402,40 @@ room.onPlayerJoin = function(player) {
     room.sendAnnouncement(`🚀 Welcome to ${roomName}, ${player.name}!`, null, welcomeColor, "bold");
     room.sendAnnouncement(`Type !help for a list of commands.`, player.id, welcomeColor, 'bold', HaxNotification.CHAT);
 
+    const playerAuth = authArray[player.id][0];
+    let stats = getPlayerStats(playerAuth);
+
+    // Ensure player name is up-to-date for friend list and other features
+    if (stats.playerName !== player.name) {
+        stats.playerName = player.name;
+        savePlayerStats(playerAuth, stats);
+    }
+
+    // Daily Login Bonus Logic
+    const today = new Date().toUTCString().slice(5, 16); // e.g., "28 Sep 2025"
+    if (stats.lastLogin !== today) {
+        stats.coins += COIN_CONFIG.DAILY_LOGIN;
+        stats.lastLogin = today;
+        savePlayerStats(playerAuth, stats);
+        room.sendAnnouncement(`💰 Daily Login Bonus: +${COIN_CONFIG.DAILY_LOGIN} Coins!`, player.id, COLORS.GOLD, "bold");
+    }
+
+    // Friend Notification Logic
+    // Notify others that their friend (the joining player) has connected.
+    playersAll.forEach(p => {
+        if (p.id !== player.id) {
+            const pAuth = authArray[p.id]?.[0];
+            if (pAuth) {
+                const pStats = getPlayerStats(pAuth);
+                if (pStats.friends.includes(playerAuth)) {
+                    room.sendAnnouncement(`🤝 Your friend ${player.name} has joined the room.`, p.id, COLORS.LIME_DARK);
+                }
+            }
+        }
+    });
+
     updatePlayerRank(player);
-    
+
     // FIX FOR ADMINS: Only grant admin if on master/admin list
     if (masterList.includes(player.auth)) {
         room.setPlayerAdmin(player.id, true);
@@ -1607,7 +2478,9 @@ room.onPlayerChat = function(player, message) {
         const commandStr = msgArray[0].slice(1).toLowerCase();
         let command = getCommand(commandStr);
         if (command && commands[command].roles <= getRole(player)) {
-            commands[command].function(player, message);
+            // The command string (e.g., "yes", "no") is passed as a third argument.
+            // This is crucial for commands that need to know which alias was used.
+            commands[command].function(player, message, commandStr);
         } else {
             room.sendAnnouncement(`Unknown or unauthorized command. Type !help.`, player.id, errorColor, 'bold', HaxNotification.CHAT);
         }
@@ -1618,16 +2491,24 @@ room.onPlayerChat = function(player, message) {
         room.sendAnnouncement(`You are muted!`, player.id, errorColor, 'bold', HaxNotification.CHAT);
         return false;
     }
-    
+
     if (gameState !== State.STOP) {
         let pComp = getPlayerComp(player);
         if (pComp != null) pComp.inactivityTicks = 0;
     }
 
+    const playerAuth = authArray[player.id] ? authArray[player.id][0] : null;
+    const stats = playerAuth ? getPlayerStats(playerAuth) : null;
     const playerRank = updatePlayerRank(player);
+
+    const flag = getFlagEmoji(player.conn.country);
+    const hotStreak = (stats && stats.winStreak >= 3) ? '🔥' : '';
+    const clanTag = stats && stats.clan ? `[${stats.clan}] ` : '';
+
     const prefix = playerRank ? `${playerRank.prefix} ${playerRank.name} │ ` : '';
     const color = playerRank ? (playerRank.color || defaultColor) : defaultColor;
-    room.sendAnnouncement(`${prefix}${player.name}: ${message}`, null, color, "normal", HaxNotification.CHAT);
+
+    room.sendAnnouncement(`${hotStreak}${flag} ${clanTag}${prefix}${player.name}: ${message}`, null, color, "normal", HaxNotification.CHAT);
     return false;
 };
 
@@ -1639,13 +2520,50 @@ room.onPlayerActivity = function(player) {
 };
 
 room.onPlayerBallKick = function(player) {
-    if (playSituation != Situation.GOAL) {
-        var ballPosition = room.getBallPosition();
-        if (game.touchArray.length == 0 || player.id != game.touchArray[game.touchArray.length - 1].player.id) {
-            if (playSituation == Situation.KICKOFF) playSituation = Situation.PLAY;
-            lastTeamTouched = player.team;
-            game.touchArray.push(new BallTouch(player, game.scores.time, getGoalGame(), ballPosition));
+    if (frozenPlayers.has(player.id)) return false; // Prevent frozen players from kicking
+    if (playSituation === Situation.GOAL) return;
+
+    const playerAuth = authArray[player.id] ? authArray[player.id][0] : null;
+    if (!playerAuth) return;
+
+    // Enhanced Save Detection Logic
+    if (lastShot && lastShot.player.team !== player.team) {
+        // A player on the defending team touched the ball after a shot was taken.
+        const goal = player.team === Team.RED ? currentMapObj.goals[0] : currentMapObj.goals[1];
+        if (goal && player.position) {
+            const goalLineX = goal.p0[0];
+            const distanceToGoal = Math.abs(player.position.x - goalLineX);
+
+            // A save is awarded if the defender is close to their own goal line when intercepting.
+            if (distanceToGoal < 100) { // 100 units is a reasonable "near goal" distance
+                const timeSinceShot = game.scores.time - lastShot.time;
+                if (timeSinceShot < 3) { // 3-second window to make the save
+                    if (matchStats[playerAuth]) {
+                        matchStats[playerAuth].saves++;
+                        // The "Iron Wall" name is now more fitting
+                        room.sendAnnouncement(`🛡️ SAVE by ${player.name}!`, null, COLORS.GREY, "bold");
+                    }
+                }
+            }
         }
+        // The shot opportunity is over regardless of whether it was a save.
+        lastShot = null;
+    }
+
+    // Shot Detection Logic
+    if (isShotOnGoal(player)) {
+        if (matchStats[playerAuth]) {
+            matchStats[playerAuth].shots++;
+            lastShot = { player: player, time: game.scores.time };
+        }
+    }
+
+    // Original touch tracking for assists
+    var ballPosition = room.getBallPosition();
+    if (game.touchArray.length === 0 || player.id !== game.touchArray[game.touchArray.length - 1].player.id) {
+        if (playSituation === Situation.KICKOFF) playSituation = Situation.PLAY;
+        lastTeamTouched = player.team;
+        game.touchArray.push(new BallTouch(player, game.scores.time, getGoalGame(), ballPosition));
     }
 };
 
@@ -1663,34 +2581,83 @@ room.onGameStart = function(byPlayer) {
     lastTeamTouched = Team.SPECTATORS;
     teamRedStats = [...teamRed];
     teamBlueStats = [...teamBlue];
+
+    // Reset match-specific stats
+    matchStats = {};
+    fastestGoal = { time: Infinity, scorer: null, assist: null };
+    lastShot = null;
+    const allPlayers = room.getPlayerList().filter(p => p.team !== Team.SPECTATORS);
+    allPlayers.forEach(p => {
+        if (authArray[p.id]) {
+            matchStats[authArray[p.id][0]] = {
+                name: p.name,
+                goals: 0,
+                assists: 0,
+                saves: 0,
+                shots: 0,
+                team: p.team
+            };
+        }
+    });
+
     calculateStadiumVariables();
 };
 
 room.onGameStop = function(byPlayer) {
     clearTimeout(stopTimeout);
     if (byPlayer != null) clearTimeout(startTimeout);
-    game.rec = room.stopRecording();
-    if (!cancelGameVariable) {
-        updateStats(); // Final stats update
+
+    const wasDuel = duelState.active;
+
+    if(game.rec) {
+        game.rec = room.stopRecording();
+    }
+    if (!cancelGameVariable && byPlayer) {
+        updateStats();
     }
     cancelGameVariable = false;
     gameState = State.STOP;
     playSituation = Situation.STOP;
-    updateTeams();
 
-    // After game logic
+    if (wasDuel) {
+        room.sendAnnouncement("Restoring normal room state...", null, announcementColor);
+        if (duelState.originalRoomState) {
+            room.setScoreLimit(duelState.originalRoomState.scoreLimit);
+            room.setTimeLimit(duelState.originalRoomState.timeLimit);
+            room.setTeamsLock(duelState.originalRoomState.teamsLock);
+        }
+        if (duelState.originalStadium) {
+            currentMapObj = JSON.parse(duelState.originalStadium);
+            room.setCustomStadium(duelState.originalStadium);
+            if (duelState.originalStadium === trainingMap) currentStadium = 'training';
+            else if (duelState.originalStadium === classicMap) currentStadium = 'classic';
+            else if (duelState.originalStadium === bigMap) currentStadium = 'big';
+        }
+        duelState = { active: false, challenge: null, players: [], originalRoomState: null, originalStadium: null, vote: null };
+        setTimeout(() => {
+            [...playersAll].forEach(p => room.setPlayerTeam(p.id, Team.SPECTATORS));
+        }, 1000);
+        startTimeout = setTimeout(() => { room.startGame(); }, 3000);
+        return;
+    }
+
+    if (duelState.challenge && !duelState.active) {
+        startDuel();
+        return;
+    }
+
+    updateTeams();
     if (byPlayer == null && endGameVariable) {
-        // Handle team rotations and new game starts
-        if (players.length >= 2*teamSize) { // Full game
-             if (lastWinner == Team.RED) {
+        if (players.length >= 2 * teamSize) {
+            if (lastWinner == Team.RED) {
                 blueToSpecButton();
-             } else if (lastWinner == Team.BLUE) {
+            } else if (lastWinner == Team.BLUE) {
                 redToSpecButton();
                 setTimeout(swapButton, 10);
-             } else {
+            } else {
                 resetButton();
-             }
-             setTimeout(topButton, 300);
+            }
+            setTimeout(topButton, 300);
         }
         startTimeout = setTimeout(() => { room.startGame(); }, 2000);
     }
@@ -1719,6 +2686,7 @@ room.onTeamGoal = function(team) {
     game.scores = scores;
     playSituation = Situation.GOAL;
     ballSpeed = getBallSpeed();
+    lastShot = null; // Goal scored, reset shot status
 
     let lastTouch = game.touchArray.length > 0 ? game.touchArray[game.touchArray.length - 1] : null;
     let secondLastTouch = game.touchArray.length > 1 ? game.touchArray[game.touchArray.length - 2] : null;
@@ -1737,8 +2705,26 @@ room.onTeamGoal = function(team) {
 
     game.goals.push(new Goal(scores.time, team, scorer, assist));
 
+    // --- NEW STATS LOGIC ---
+    const scorerAuth = scorer ? authArray[scorer.id]?.[0] : null;
+    const assistAuth = assist ? authArray[assist.id]?.[0] : null;
+
+    if (scorer && scorer.team === team && scorerAuth && matchStats[scorerAuth]) {
+        matchStats[scorerAuth].goals++;
+        if (matchStats[scorerAuth].goals === 3) {
+            room.sendAnnouncement(`🎩🎩🎩 HAT-TRICK for ${scorer.name}!`, null, COLORS.GOLD, "bold");
+        }
+    }
+    if (assist && assistAuth && matchStats[assistAuth]) {
+        matchStats[assistAuth].assists++;
+    }
+    if (scores.time < fastestGoal.time) {
+        fastestGoal = { time: game.scores.time, scorer: scorer, assist: assist };
+    }
+    // --- END NEW STATS LOGIC ---
+
     // Announce goal
-    let goalString = `⚽ ${getTimeGame(scores.time)} `;
+    let goalString = `🎆⚽ ${getTimeGame(scores.time)} `;
     if (scorer) {
         if (scorer.team !== team) {
             goalString += `🤦‍♂️ OWN GOAL by ${scorer.name}!`;
@@ -1893,15 +2879,27 @@ const TeamColors = {
         madrid: { angle: 60, textColor: 0xFFFFFF, colors: [0x00529F, 0x004180, 0x003060] }, // Away Kit
         milan: { angle: 180, textColor: 0xFFFFFF, colors: [0xFF3333, 0x000000, 0xFF3333] }, // Same for both
         classic: { angle: 60, textColor: 0xFFFFFF, colors: [0x0080FF, 0x004077, 0x002033] },
+    },
+    // Hidden kits
+    russia: {
+        red: { angle: 0, textColor: 0xFFFFFF, colors: [0xDE2910, 0xFFFFFF, 0x0033A0] },
+        blue: { angle: 0, textColor: 0xFFFFFF, colors: [0xDE2910, 0xFFFFFF, 0x0033A0] }
     }
 };
 
 function applyTeamColors(teamId, themeName) {
     const teamString = teamId === Team.RED ? 'red' : 'blue';
     const themeKey = themeName.replace('theme_', '');
+    let themeData;
 
-    if (TeamColors[teamString] && TeamColors[teamString][themeKey]) {
-        const { angle, textColor, colors } = TeamColors[teamString][themeKey];
+    if (themeKey === 'russia') {
+        themeData = TeamColors.russia[teamString];
+    } else if (TeamColors[teamString] && TeamColors[teamString][themeKey]) {
+        themeData = TeamColors[teamString][themeKey];
+    }
+
+    if (themeData) {
+        const { angle, textColor, colors } = themeData;
         room.setTeamColors(teamId, angle, textColor, colors);
     }
 }
