@@ -111,10 +111,21 @@ const Ranks = [
 
 /* SHOP ITEMS */
 const shopItems = [
+    // Animated Ball Skins
+    { id: 'bs_ash', name: '💀 Ash Ball', type: 'ballskin', price: 1500, desc: 'A swirling grey ash effect.', colors: ['EAEAEA', 'CCCCCC', 'A9A9A9', '808080'] },
+    { id: 'bs_splash', name: '💧 Splash Ball', type: 'ballskin', price: 1500, desc: 'A cool, watery blue animation.', colors: ['87CEFA', '1E90FF', '00BFFF', '87CEEB'] },
+    { id: 'bs_lava', name: '🌋 Lava Ball', type: 'ballskin', price: 2000, desc: 'A molten hot lava animation.', colors: ['FF4500', 'FF6347', 'FFD700', 'FF8C00'] },
+    { id: 'bs_cosmic', name: '🌌 Cosmic Ball', type: 'ballskin', price: 3000, desc: 'A deep space, purple animation.', colors: ['9370DB', '8A2BE2', '4B0082', '6A5ACD'] },
+    { id: 'bs_prism', name: '🌈 Prism Ball', type: 'ballskin', price: 4000, desc: 'Constantly cycles through rainbow colors.', colors: ["E40303", "FF8C00", "FFED00", "008026"] },
+    
+    // Emotes
+    { id: 'em_big', name: '💪 BIG Mode', type: 'emote', price: 2000, desc: 'Temporarily grow huge after a goal.' },
+    { id: 'em_tiny', name: '🐭 tiny Mode', type: 'emote', price: 2000, desc: 'Temporarily shrink after a goal.' },
+    { id: 'em_ghost', name: '👻 Ghost Mode', type: 'emote', price: 3000, desc: 'Briefly turn transparent after a goal.' },
+
+    // Boosts & Utilities
     { id: 'boost_5', name: '⚡ 5x Game Boost', type: 'boost', price: 75, desc: 'Doubles all your Coin earnings for the next 5 matches.', games: 5 },
     { id: 'boost_10', name: '⚡ 10x Game Boost', type: 'boost', price: 140, desc: 'Doubles all your Coin earnings for the next 10 matches.', games: 10 },
-    { id: 'boost_20', name: '⚡ 20x Game Boost', type: 'boost', price: 250, desc: 'Doubles all your Coin earnings for the next 20 matches.', games: 20 },
-    { id: 'boost_50', name: '⚡ 50x Game Boost', type: 'boost', price: 520, desc: 'Doubles all your Coin earnings for the next 50 matches.', games: 50 },
     { id: 'mystery_box', name: '🎁 Mystery Box', type: 'mysterybox', price: 100, desc: 'A box containing a random reward between 70-150 Coins.' },
 ];
 
@@ -130,6 +141,31 @@ const achievements = [
     { id: 8, name: "Impenetrable", desc: "Get 10 clean sheets.", type: "CS", requirement: 10, bonus: 100 },
     { id: 9, name: "Win Streak: 3", desc: "Win 3 games in a row.", type: "winStreak", requirement: 3, bonus: 75 },
     { id: 10, name: "Win Streak: 5", desc: "Win 5 games in a row.", type: "winStreak", requirement: 5, bonus: 150 },
+    { id: 11, name: "Win Streak: 10", desc: "Win 10 games in a row.", type: "winStreak", requirement: 10, bonus: 300 },
+    { id: 12, name: "Hat-trick Hero", desc: "Score 3 goals in a single game.", type: "gameGoals", requirement: 3, bonus: 100 },
+    { id: 13, name: "Bodyguard", desc: "Get your first clear.", type: "clears", requirement: 1, bonus: 50 },
+    { id: 14, name: "Wrecking Ball", desc: "Get your first chain bump.", type: "chainBumps", requirement: 1, bonus: 75 },
+    { id: 15, name: "Savior", desc: "Get 25 clears.", type: "clears", requirement: 25, bonus: 150 },
+    { id: 16, name: "Unstoppable Force", desc: "Get 25 chain bumps.", type: "chainBumps", requirement: 25, bonus: 200 },
+    { id: 17, name: "The Veteran", desc: "Play 500 games.", type: "games", requirement: 500, bonus: 500 },
+    { id: 18, name: "Master Scorer", desc: "Score 250 goals.", type: "goals", requirement: 250, bonus: 250 },
+    { id: 19, name: "The Architect", desc: "Get 250 assists.", type: "assists", requirement: 250, bonus: 250 },
+    { id: 20, name: "The Fortress", desc: "Get 50 clean sheets.", type: "CS", requirement: 50, bonus: 400 },
+    { id: 21, name: "Legendary Streak", desc: "Win 25 games in a row.", type: "winStreak", requirement: 25, bonus: 750 },
+    { id: 22, name: "King of the Hill", desc: "Score the winning goal in a game that goes to overtime.", type: "overtimeGoal", requirement: 1, bonus: 150 },
+    { id: 23, name: "Close Call", desc: "Win a game by one goal difference.", type: "closeWin", requirement: 1, bonus: 100 },
+    { id: 24, name: "True Champion", desc: "Win 1000 games.", type: "wins", requirement: 1000, bonus: 1000 },
+    { id: 25, name: "Untouchable", desc: "Get 5 clears in a single game.", type: "gameClears", requirement: 5, bonus: 150 },
+    { id: 26, name: "The Phantom", desc: "Win a game without touching the ball.", type: "noTouchWin", requirement: 1, bonus: 250 },
+    { id: 27, name: "Perfect Game", desc: "Win a game without letting the opponent score a single goal.", type: "perfectGame", requirement: 1, bonus: 200 },
+    { id: 28, name: "Century Scorer", desc: "Score 100 goals.", type: "goals", requirement: 100, bonus: 300 },
+    { id: 29, name: "The Unstoppable Streak", desc: "Win 50 games in a row.", type: "winStreak", requirement: 50, bonus: 1200 },
+    { id: 30, name: "Triple Threat", desc: "Score a goal, get an assist, and make a clear in a single game.", type: "tripleThreat", requirement: 1, bonus: 200 },
+    { id: 31, name: "Comeback King", desc: "Win a game after being down by 3 goals.", type: "comebackWin", requirement: 1, bonus: 250 },
+    { id: 32, name: "The Sniper", desc: "Score a goal from half-court or further.", type: "longShot", requirement: 1, bonus: 150 },
+    { id: 33, name: "Defensive Anchor", desc: "Get 500 clears.", type: "clears", requirement: 500, bonus: 400 },
+    { id: 34, name: "Chain Reaction", desc: "Get 100 chain bumps.", type: "chainBumps", requirement: 100, bonus: 500 },
+    { id: 35, name: "Top G", desc: "Have the highest number of goals, assists and clears in a game.", type: "topG", requirement: 1, bonus: 500 },
 ];
 
 /* CURRENCY & GAME VARIABLES */
@@ -367,6 +403,18 @@ var insertingTimeout;
 var emptyPlayer = { id: 0 };
 stadiumCommand(emptyPlayer, "!training");
 
+var voteInProgress = false;
+var voteTarget = null;
+var voteType = ''; // 'kick' or 'mute'
+var votes = { yes: new Set(), no: new Set() };
+var voteInitiator = null;
+var voteTimeout;
+
+var bettingOpen = false;
+var currentBets = { red: new Map(), blue: new Map() };
+var bettingPot = { red: 0, blue: 0 };
+var bettingTimeout = null;
+
 var game = new Game();
 var frameCount = 0;
 var lastTouches = Array(2).fill(null);
@@ -385,22 +433,29 @@ var triggerDistance = playerRadius + ballRadius + 0.01;
 function getPlayerStats(playerAuth) {
     let statsData = localStorage.getItem(playerAuth);
     let defaultStats = {
-        playerName: "",
-        games: 0,
-        wins: 0,
-        winrate: '0.00%',
-        playtime: 0,
-        goals: 0,
-        assists: 0,
-        CS: 0,
-        ownGoals: 0,
-        points: 1,
-        rankId: 1,
-        achievements: [],
-        winStreak: 0,
-        maxWinStreak: 0,
+        playerName: "", games: 0, wins: 0, winrate: '0.00%', playtime: 0, goals: 0, assists: 0,
+        CS: 0, ownGoals: 0, points: 1, rankId: 1, achievements: [], clears: 0, chainBumps: 0,
+        fastestGoalSpeed: 0, 
+        slowestGoalSpeed: Infinity, 
+        goalAngles: [], 
+        blocks: 0,
+        passStreak: 0, maxPassStreak: 0, winStreak: 0, maxWinStreak: 0,
         coins: 50,
+        bettingProfit: 0,
         inventory: [],
+        equipped: {
+            ballskin: null,
+            emote: null,
+            joinmessage: null
+        },
+        joinMessage: {
+            message: null,
+            color: 'FFFFFF'
+        },
+        celebration: {
+            enabled: true,
+            message: null
+        },
         activeBoosts: []
     };
     if (statsData) {
@@ -623,6 +678,25 @@ function buyCommand(player, message) {
     savePlayerStats(playerAuth, stats);
 }
 
+const ownGoalMessages = [
+    "Oops… wrong net 🤦‍♂️", "That’s one way to help the other team 😅", "Defender of the year! 🛡️🔥",
+    "Bro forgot which side he’s on 😂", "Self-love? More like self-goal 💔", "Imagine scoring… but for the enemy 😭",
+    "Plot twist: he’s actually undercover 🕵️", "Gift delivered 🎁 straight to the other team!",
+    "Nice shot! Too bad it’s the wrong net 😬", "That’s not how this works 😂", "He thought the net was magnetic 🧲",
+    "At least you scored… somewhere 😏", "What a betrayal 😢 teammates crying rn", "🔥 Own Goal King has entered the chat 🔥",
+    "Oops, controller upside down? 🎮", "When the enemy doesn’t need strikers 😎", "He’s playing both sides 💀",
+    "Charity mode activated ❤️", "That was… intentional? 👀", "Another donation for the scoreboard 🪙"
+];
+
+const goalCelebrationMessages = [
+    "GOOOOAAAL! 🚀", "What a banger! 🔥", "Sniper accuracy 🎯", "Goal machine is online ⚡", "Beautiful finish! 😍",
+    "He shoots, he scores! 🏆", "Defenders can only watch 👀", "Net destroyed 💥", "Pure class ⚽✨",
+    "That goal was illegal in 7 countries 🌍", "Goal of the season contender 🏅", "Keeper left the chat 🧤",
+    "From downtown! 🏀⚽", "Smash and dash 🚀💨", "Goal scored, ego boosted 😎", "That’s how you do it 💪",
+    "Top bins, no chance! 🥶", "The crowd goes wild 🎉🎉🎉", "Clinical finish 🩺", "Straight fire 🔥🔥🔥",
+    "Scored like it’s nothing 👌", "Another one for the highlight reel 🎥", "Striker instincts 🐅", "Net breaker 💣", "That was smooth 🧈"
+];
+
 function gambleCommand(player, message) {
     const args = message.split(" ");
     if (args.length < 3) {
@@ -661,6 +735,91 @@ function gambleCommand(player, message) {
     savePlayerStats(playerAuth, stats);
 }
 
+function betCommand(player, message) {
+    if (player.team !== Team.SPECTATORS) {
+        room.sendAnnouncement(`⛔ Only spectators can bet!`, player.id, errorColor, "bold");
+        return;
+    }
+    if (!bettingOpen) {
+        room.sendAnnouncement(`⛔ Betting is currently closed. Wait for the next match!`, player.id, errorColor, "bold");
+        return;
+    }
+
+    const args = message.split(" ");
+    if (args.length < 3) {
+        room.sendAnnouncement(`Usage: !bet <red|blue> <amount>`, player.id, warningColor, "bold");
+        return;
+    }
+
+    const team = args[1].toLowerCase();
+    const amount = parseInt(args[2]);
+
+    if ((team !== 'red' && team !== 'blue') || isNaN(amount) || amount <= 0) {
+        room.sendAnnouncement(`Invalid team or amount. Use !bet red <amount> or !bet blue <amount>`, player.id, errorColor, "bold");
+        return;
+    }
+
+    let stats = getPlayerStats(authArray[player.id][0]);
+    if (stats.coins < amount) {
+        room.sendAnnouncement(`You don't have enough Coins to place that bet. Your balance: ${Math.floor(stats.coins)} Coins`, player.id, errorColor, "bold");
+        return;
+    }
+
+    const otherTeam = team === 'red' ? 'blue' : 'red';
+    if (currentBets[otherTeam].has(player.id)) {
+        room.sendAnnouncement(`⛔ You cannot bet on both teams! Your bet is on the ${otherTeam.toUpperCase()} team.`, player.id, errorColor, "bold");
+        return;
+    }
+
+    let existingBet = 0;
+    if (currentBets[team].has(player.id)) {
+        existingBet = currentBets[team].get(player.id);
+    }
+
+    stats.coins += existingBet;
+    stats.coins -= amount;
+
+    bettingPot[team] = (bettingPot[team] - existingBet) + amount;
+    currentBets[team].set(player.id, amount);
+
+    savePlayerStats(authArray[player.id][0], stats);
+
+    room.sendAnnouncement(`✅ Your bet of ${amount} Coins on the ${team.toUpperCase()} team has been placed!`, player.id, successColor, "bold");
+
+    const totalPot = bettingPot.red + bettingPot.blue;
+    if (totalPot > 0) {
+        const redPercent = ((bettingPot.red / totalPot) * 100).toFixed(0);
+        const bluePercent = ((bettingPot.blue / totalPot) * 100).toFixed(0);
+        room.sendAnnouncement(`📊 Betting Pool: 🔴 ${redPercent}% (${bettingPot.red} Coins) - 🔵 ${bluePercent}% (${bettingPot.blue} Coins)`, null, COLORS.GOLD, "bold");
+    }
+}
+
+function dailyCommand(player, message) {
+    const playerAuth = authArray[player.id][0];
+    let stats = getPlayerStats(playerAuth);
+    const now = Date.now();
+    const twentyFourHours = 24 * 60 * 60 * 1000;
+
+    if (now - (stats.lastDaily || 0) > twentyFourHours) {
+        const dailyReward = Math.floor(Math.random() * 41) + 10; // 10-50 coins
+        stats.coins += dailyReward;
+        stats.lastDaily = now;
+        savePlayerStats(playerAuth, stats);
+        room.sendAnnouncement(`🎁 You claimed your daily reward of ${dailyReward} Coins! Your new balance is ${Math.floor(stats.coins)}.`, player.id, successColor, "bold", HaxNotification.CHAT);
+    } else {
+        const timeLeft = twentyFourHours - (now - stats.lastDaily);
+        const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+        const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+        room.sendAnnouncement(`You have already claimed your daily reward. Please wait ${hours}h and ${minutes}m.`, player.id, warningColor, "bold", HaxNotification.CHAT);
+    }
+}
+
+function balanceCommand(player, message) {
+    const playerAuth = authArray[player.id][0];
+    const stats = getPlayerStats(playerAuth);
+    room.sendAnnouncement(`💰 You have ${Math.floor(stats.coins)} Coins.`, player.id, COLORS.GOLD, "bold", HaxNotification.CHAT);
+}
+
 function ranksCommand(player, message) {
     const regularRanks = Ranks.filter(r => !r.isSpecial && !r.isAdminRank).sort((a, b) => a.reqPoints - b.reqPoints);
     room.sendAnnouncement("--- 🏆 Player Ranks 🏆 ---", player.id, COLORS.LIME_DARK, "bold");
@@ -671,58 +830,101 @@ function ranksCommand(player, message) {
     room.sendAnnouncement(msg.trim(), player.id, COLORS.PASTEL_GREEN, "bold");
 }
 
+const teamKits = [
+    { id: 'classic', name: 'Classic Red/Blue' },
+    { id: 'madrid', name: 'Real Madrid' },
+    { id: 'milan', name: 'AC Milan' },
+    { id: 'morocco', name: 'Morocco' },
+    { id: 'algeria', name: 'Algeria' },
+    { id: 'russia', name: 'Russia (Masters Only)', master: true },
+    { id: 'brazil', name: 'Brazil' },
+    { id: 'argentina', name: 'Argentina' },
+    { id: 'france', name: 'France' }
+];
+
 function kitCommand(player, message) {
-    let kitMsg = "--- 👕 Available Kits (for Captains) 👕 ---\n";
-    kitMsg += "Usage: !equip teamtheme <kit_id>\n\n";
-    kitMsg += "> Real Madrid | ID: `theme_madrid`\n";
-    kitMsg += "> AC Milan | ID: `theme_milan`\n";
-    kitMsg += "> Classic Red/Blue | ID: `theme_classic`\n";
-    room.sendAnnouncement(kitMsg.trim(), player.id, infoColor, 'bold');
+    const args = message.split(" ").slice(1);
+    const playerRank = getRankById(getPlayerStats(authArray[player.id][0]).rankId);
+
+    if (args.length === 0) {
+        let kitListMsg = "--- 👕 Available Team Kits (Captains Only) 👕 ---\nUsage: !kit <number>\n\n";
+        teamKits.forEach((kit, index) => {
+            if (!kit.master || (kit.master && playerRank.name === "Master")) {
+                kitListMsg += `> ${index + 1}: ${kit.name}\n`;
+            }
+        });
+        room.sendAnnouncement(kitListMsg, player.id, infoColor, 'bold');
+        return;
+    }
+
+    const isRedCaptain = teamRed.length > 0 && teamRed[0].id === player.id;
+    const isBlueCaptain = teamBlue.length > 0 && teamBlue[0].id === player.id;
+    if (!isRedCaptain && !isBlueCaptain) {
+        room.sendAnnouncement("⛔ Only team captains can change kits.", player.id, errorColor, "bold");
+        return;
+    }
+
+    const kitNumber = parseInt(args[0]);
+    if (isNaN(kitNumber) || kitNumber < 1 || kitNumber > teamKits.length) {
+        room.sendAnnouncement("❌ Invalid kit number. Use !kit to see the list.", player.id, errorColor, "bold");
+        return;
+    }
+
+    const selectedKit = teamKits[kitNumber - 1];
+
+    if (selectedKit.master && playerRank.name !== "Master") {
+        room.sendAnnouncement("❌ This kit is restricted to players with the Master rank.", player.id, errorColor, "bold");
+        return;
+    }
+    
+    const themeId = `theme_${selectedKit.id}`;
+    applyTeamColors(player.team, themeId);
+    
+    room.sendAnnouncement(`🎨 ${player.name}'s team equipped the ${selectedKit.name} kit!`, null, successColor, "bold");
 }
 
 function equipCommand(player, message) {
     const args = message.split(" ").slice(1);
     if (args.length < 2) {
-        room.sendAnnouncement("Usage: !equip <type> <id|none>\nType available: teamtheme", player.id, warningColor, "bold");
+        room.sendAnnouncement("Usage: !equip <type> <id|none>\nTypes: ballskin, emote", player.id, warningColor, "bold");
         return;
     }
     const itemType = args[0].toLowerCase();
     const itemId = args[1].toLowerCase();
     const playerAuth = authArray[player.id][0];
     let stats = getPlayerStats(playerAuth);
-
-    if (itemType === 'teamtheme') {
-        const isRedCaptain = teamRed.length > 0 && teamRed[0].id === player.id;
-        const isBlueCaptain = teamBlue.length > 0 && teamBlue[0].id === player.id;
-        if (!isRedCaptain && !isBlueCaptain) {
-            room.sendAnnouncement("⛔ Only team captains can equip a team theme.", player.id, errorColor, "bold");
-            return;
-        }
-
-        if (itemId === 'none') {
-            stats.equipped.teamtheme = null;
-            revertTeamColors(player.team);
-            savePlayerStats(playerAuth, stats);
-            room.sendAnnouncement("🎨 Team theme unequipped.", player.id, successColor, "bold");
-            return;
-        }
-
-        // Kits are free and don't need to be in inventory for this setup
-        const validKits = ['theme_madrid', 'theme_milan', 'theme_classic'];
-        if (!validKits.includes(itemId)) {
-            room.sendAnnouncement("❌ Invalid kit ID.", player.id, errorColor, "bold");
-            return;
-        }
-
-        stats.equipped = stats.equipped || {};
-        stats.equipped.teamtheme = itemId;
-        applyTeamColors(player.team, itemId);
-        savePlayerStats(playerAuth, stats);
-        room.sendAnnouncement(`🎨 ${itemId.replace('theme_', '').toUpperCase()} kit equipped for your team!`, player.id, successColor, "bold");
+    
+    if (itemType !== 'ballskin' && itemType !== 'emote') {
+        room.sendAnnouncement("❌ Invalid item type. Use ballskin or emote.", player.id, errorColor, "bold");
         return;
-    } else {
-        room.sendAnnouncement("❌ Invalid item type. Only `teamtheme` is available to equip.", player.id, errorColor, "bold");
     }
+    
+    stats.equipped = stats.equipped || { ballskin: null, emote: null };
+
+    if (itemId === 'none') {
+        stats.equipped[itemType] = null;
+        if (itemType === 'ballskin') {
+            setBallSkin(null);
+        }
+        savePlayerStats(playerAuth, stats);
+        room.sendAnnouncement(`✅ ${itemType} has been unequipped.`, player.id, successColor, "bold");
+        return;
+    }
+    
+    if (!stats.inventory.includes(itemId)) {
+        room.sendAnnouncement("❌ You don't own this item. Visit the !shop to buy it.", player.id, errorColor, "bold");
+        return;
+    }
+    
+    const itemToEquip = shopItems.find(i => i.id === itemId);
+    if (!itemToEquip || itemToEquip.type !== itemType) {
+        room.sendAnnouncement("❌ Invalid item ID for this type.", player.id, errorColor, "bold");
+        return;
+    }
+
+    stats.equipped[itemType] = itemId;
+    savePlayerStats(playerAuth, stats);
+    room.sendAnnouncement(`✅ ${itemToEquip.name} has been equipped!`, player.id, successColor, "bold");
 }
 
 
@@ -1010,6 +1212,10 @@ var commands = {
 
     // Player Commands
     help: { aliases: ['commands'], roles: Role.PLAYER, desc: `Shows available commands.`, function: helpCommand },
+    votekick: { aliases: ['vk'], roles: Role.PLAYER, desc: `Starts a vote to kick a player. Usage: !votekick #<playerid>`, function: startVoteCommand },
+    votemute: { aliases: ['vm'], roles: Role.PLAYER, desc: `Starts a vote to mute a player. Usage: !votemute #<playerid>`, function: startVoteCommand },
+    y: { aliases: ['yes'], roles: Role.PLAYER, desc: `Votes YES on the current poll.`, function: castVoteCommand },
+    n: { aliases: ['no'], roles: Role.PLAYER, desc: `Votes NO on the current poll.`, function: castVoteCommand },
     me: { aliases: ['stat', 'stats'], roles: Role.PLAYER, desc: `Shows your global stats.`, function: (player, msg) => { printPlayerStats(null, player) } },
     goals: { aliases: [], roles: Role.PLAYER, desc: `Shows top 5 players by goals.`, function: statsLeaderboardCommand },
     assists: { aliases: [], roles: Role.PLAYER, desc: `Shows top 5 players by assists.`, function: statsLeaderboardCommand },
@@ -1021,10 +1227,63 @@ var commands = {
     shop: { aliases: ['store'], roles: Role.PLAYER, desc: 'Displays the item shop.', function: shopCommand },
     buy: { aliases: [], roles: Role.PLAYER, desc: 'Buys an item from the shop. Usage: !buy <item_id>', function: buyCommand },
     gamble: { aliases: [], roles: Role.PLAYER, desc: 'Gamble your coins. Usage: !gamble <amount> <rate>', function: gambleCommand },
+    bet: { aliases: [], roles: Role.PLAYER, desc: 'Place a bet on a team. Usage: !bet <red|blue> <amount>', function: betCommand },
+    daily: { aliases: [], roles: Role.PLAYER, desc: 'Claims your daily reward.', function: dailyCommand },
+    bal: { aliases: ['balance', 'coins'], roles: Role.PLAYER, desc: 'Shows your coin balance.', function: balanceCommand },
     kit: { aliases: [], roles: Role.PLAYER, desc: 'Shows available team kits.', function: kitCommand },
     equip: { aliases: [], roles: Role.PLAYER, desc: 'Equips a purchased item. Usage: !equip <type> <id>', function: equipCommand },
 };
 
+function handleBetPayouts(winner) {
+    if (winner === Team.SPECTATORS) { 
+        room.sendAnnouncement("⚖️ The match was a draw! All bets have been refunded.", null, COLORS.GOLD, "bold");
+        for (const [playerId, amount] of currentBets.red.entries()) {
+            let stats = getPlayerStats(authArray[playerId][0]);
+            stats.coins += amount;
+            savePlayerStats(authArray[playerId][0], stats);
+        }
+        for (const [playerId, amount] of currentBets.blue.entries()) {
+            let stats = getPlayerStats(authArray[playerId][0]);
+            stats.coins += amount;
+            savePlayerStats(authArray[playerId][0], stats);
+        }
+        return;
+    }
+
+    const winningTeamStr = winner === Team.RED ? 'red' : 'blue';
+    const winningBets = currentBets[winningTeamStr];
+    const winningPot = bettingPot[winningTeamStr];
+    const totalPot = bettingPot.red + bettingPot.blue;
+
+    if (winningBets.size === 0) {
+        room.sendAnnouncement(`No one bet on the winning team. The house keeps the pot!`, null, COLORS.GOLD, "bold");
+        return;
+    }
+    if (winningPot === totalPot) {
+         room.sendAnnouncement(`Everyone bet on the winning team. All bets are refunded.`, null, COLORS.GOLD, "bold");
+         for (const [playerId, amount] of winningBets.entries()) {
+            let stats = getPlayerStats(authArray[playerId][0]);
+            stats.coins += amount;
+            savePlayerStats(authArray[playerId][0], stats);
+        }
+        return;
+    }
+
+    let announcement = "🎉 Betting Winners! 🎉\n";
+    for (const [playerId, betAmount] of winningBets.entries()) {
+        const player = room.getPlayer(playerId);
+        if(player) {
+            const payout = (betAmount / winningPot) * totalPot;
+            const profit = payout - betAmount;
+            let stats = getPlayerStats(authArray[playerId][0]);
+            stats.coins += payout;
+            stats.bettingProfit += profit;
+            savePlayerStats(authArray[playerId][0], stats);
+            announcement += `> ${player.name} wins ${Math.floor(payout)} Coins (Profit: ${Math.floor(profit)})\n`;
+        }
+    }
+    room.sendAnnouncement(announcement, null, successColor, "bold");
+}
 
 // =================================================================================================
 // ======================================== CORE GAME LOGIC ========================================
@@ -1186,6 +1445,8 @@ function endGame(winner) {
         checkAndAwardAchievements(p, "winStreak", stats.winStreak);
     });
 
+    handleBetPayouts(winner);
+
     if (winner == Team.RED) {
         streak++;
         room.sendAnnouncement(`✨ Red Team won ${scores.red} - ${scores.blue}! Current streak: ${streak}`, null, redColor, 'bold', HaxNotification.CHAT);
@@ -1319,84 +1580,288 @@ function getStartingLineups() {
     return compositions;
 }
 
+/* ACTIVITY FUNCTIONS */
+
+function handleActivityPlayer(player) {
+    let pComp = getPlayerComp(player);
+    if (pComp != null) {
+        pComp.inactivityTicks++;
+        if (pComp.inactivityTicks == 60 * ((2 / 3) * afkLimit)) {
+            room.sendAnnouncement(
+                `⛔ ${player.name}, if you don't move or send a message in the next ${Math.floor(afkLimit / 3)} seconds, you will be kicked !`,
+                player.id,
+                warningColor,
+                'bold',
+                HaxNotification.MENTION
+            );
+            return;
+        }
+        if (pComp.inactivityTicks >= 60 * afkLimit) {
+            pComp.inactivityTicks = 0;
+            if (game.scores.time <= afkLimit - 0.5) {
+                setTimeout(() => {
+                    !chooseMode ? instantRestart() : room.stopGame();
+                }, 10);
+            }
+            room.kickPlayer(player.id, 'AFK', false);
+        }
+    }
+}
+
+function handleActivity() {
+    if (gameState === State.PLAY && players.length > 1) {
+        for (let player of teamRed) {
+            handleActivityPlayer(player);
+        }
+        for (let player of teamBlue) {
+            handleActivityPlayer(player);
+        }
+    }
+}
+
 /* TEAM BALANCE LOGIC */
 
 function balanceTeams() {
-    if (chooseMode) return;
-    
-    // FIX FOR 1v0: If one player is here, put them on a team and start.
-    if (players.length === 1 && teamRed.length === 0 && teamBlue.length === 0) {
-        room.setPlayerTeam(players[0].id, Team.RED);
-        instantRestart();
-        return;
-    }
-
-    const redCount = teamRed.length;
-    const blueCount = teamBlue.length;
-    const specCount = teamSpec.length;
-
-    // Game starting up
-    if (redCount + blueCount < 2 * teamSize && specCount > 0) {
-        if (redCount < teamSize && redCount <= blueCount) {
-            room.setPlayerTeam(teamSpec[0].id, Team.RED);
-        } else if (blueCount < teamSize) {
-            room.setPlayerTeam(teamSpec[0].id, Team.BLUE);
-        }
-    }
-    // Imbalance detected
-    else if (Math.abs(redCount - blueCount) > 1) {
-        if (redCount > blueCount) {
-            room.setPlayerTeam(teamRed[redCount - 1].id, Team.SPECTATORS);
-        } else {
-            room.setPlayerTeam(teamBlue[blueCount - 1].id, Team.SPECTATORS);
+    if (!chooseMode) {
+        if (players.length == 0) {
+            room.stopGame();
+            room.setScoreLimit(scoreLimit);
+            room.setTimeLimit(timeLimit);
+        } else if (players.length == 1 && teamRed.length == 0) {
+            instantRestart();
+            setTimeout(() => {
+                stadiumCommand(emptyPlayer, `!training`);
+            }, 5);
+            room.setPlayerTeam(players[0].id, Team.RED);
+        } else if (Math.abs(teamRed.length - teamBlue.length) == teamSpec.length && teamSpec.length > 0) {
+            const n = Math.abs(teamRed.length - teamBlue.length);
+            if (players.length == 2) {
+                instantRestart();
+                setTimeout(() => {
+                    stadiumCommand(emptyPlayer, `!classic`);
+                }, 5);
+            }
+            if (teamRed.length > teamBlue.length) {
+                for (var i = 0; i < n; i++) {
+                    room.setPlayerTeam(teamSpec[i].id, Team.BLUE);
+                }
+            } else {
+                for (var i = 0; i < n; i++) {
+                    room.setPlayerTeam(teamSpec[i].id, Team.RED);
+                }
+            }
+        } else if (Math.abs(teamRed.length - teamBlue.length) > teamSpec.length) {
+            const n = Math.abs(teamRed.length - teamBlue.length);
+            if (players.length == 1) {
+                instantRestart();
+                setTimeout(() => {
+                    stadiumCommand(emptyPlayer, `!training`);
+                }, 5);
+                room.setPlayerTeam(players[0].id, Team.RED);
+                return;
+            } else if (teamSize > 2 && players.length == 5) {
+                instantRestart();
+                setTimeout(() => {
+                    stadiumCommand(emptyPlayer, `!classic`);
+                }, 5);
+            }
+            if (players.length == teamSize * 2 - 1) {
+                teamRedStats = [];
+                teamBlueStats = [];
+            }
+            if (teamRed.length > teamBlue.length) {
+                for (var i = 0; i < n; i++) {
+                    room.setPlayerTeam(
+                        teamRed[teamRed.length - 1 - i].id,
+                        Team.SPECTATORS
+                    );
+                }
+            } else {
+                for (var i = 0; i < n; i++) {
+                    room.setPlayerTeam(
+                        teamBlue[teamBlue.length - 1 - i].id,
+                        Team.SPECTATORS
+                    );
+                }
+            }
+        } else if (Math.abs(teamRed.length - teamBlue.length) < teamSpec.length && teamRed.length != teamBlue.length) {
+            room.pauseGame(true);
+            activateChooseMode();
+            choosePlayer();
+        } else if (teamSpec.length >= 2 && teamRed.length == teamBlue.length && teamRed.length < teamSize) {
+            if (teamRed.length == 2) {
+                instantRestart();
+                setTimeout(() => {
+                    stadiumCommand(emptyPlayer, `!big`);
+                }, 5);
+            }
+            topButton();
         }
     }
 }
 
 function handlePlayersJoin() {
-    // Map switching logic
-    const totalPlayers = playersAll.length; // Use all players for map logic
-    if (totalPlayers <= 1 && currentStadium !== 'training') {
-        stadiumCommand(emptyPlayer, "!training");
-    } else if (totalPlayers >= 2 && totalPlayers <= 4 && currentStadium !== 'classic') {
-        stadiumCommand(emptyPlayer, "!classic");
-    } else if (totalPlayers >= 5 && currentStadium !== 'big') {
-        stadiumCommand(emptyPlayer, "!big");
-    }
-
     if (chooseMode) {
+        if (teamSize > 2 && players.length == 6) {
+            setTimeout(() => {
+                stadiumCommand(emptyPlayer, `!big`);
+            }, 5);
+        }
         getSpecList(teamRed.length <= teamBlue.length ? teamRed[0] : teamBlue[0]);
     }
     balanceTeams();
 }
 
 function handlePlayersLeave() {
-    // Check if game should be cancelled
-    if (gameState != State.STOP && (teamRed.length === 0 || teamBlue.length === 0)) {
-        cancelGameVariable = true;
-        room.stopGame();
-        room.sendAnnouncement("Game cancelled due to player leaving.", null, warningColor, "bold");
-        return;
+    if (gameState != State.STOP) {
+        var scores = room.getScores();
+        if (players.length >= 2 * teamSize && scores.time >= (5 / 6) * game.scores.timeLimit && teamRed.length != teamBlue.length) {
+            var rageQuitCheck = false;
+            if (teamRed.length < teamBlue.length) {
+                if (scores.blue - scores.red == 2) {
+                    endGame(Team.BLUE);
+                    rageQuitCheck = true;
+                }
+            } else {
+                if (scores.red - scores.blue == 2) {
+                    endGame(Team.RED);
+                    rageQuitCheck = true;
+                }
+            }
+            if (rageQuitCheck) {
+                room.sendAnnouncement(
+                    "Ragequit detected, game ended.",
+                    null,
+                    infoColor,
+                    'bold',
+                    HaxNotification.MENTION
+                )
+                stopTimeout = setTimeout(() => {
+                    room.stopGame();
+                }, 100);
+                return;
+            }
+        }
     }
-
-    const totalPlayers = playersAll.length;
-    if (totalPlayers <= 1 && currentStadium !== 'training') {
-        stadiumCommand(emptyPlayer, "!training");
-    } else if (totalPlayers >= 2 && totalPlayers <= 4 && currentStadium !== 'classic') {
-        stadiumCommand(emptyPlayer, "!classic");
-    } else if (totalPlayers >= 5 && currentStadium !== 'big') {
-        stadiumCommand(emptyPlayer, "!big");
-    }
-
     if (chooseMode) {
-        if (teamRed.length === teamBlue.length && teamSpec.length < 2) {
+        if (teamSize > 2 && players.length == 5) {
+            setTimeout(() => {
+                stadiumCommand(emptyPlayer, `!classic`);
+            }, 5);
+        }
+        if (teamRed.length == 0 || teamBlue.length == 0) {
+            room.setPlayerTeam(teamSpec[0].id, teamRed.length == 0 ? Team.RED : Team.BLUE);
+            return;
+        }
+        if (Math.abs(teamRed.length - teamBlue.length) == teamSpec.length) {
             deactivateChooseMode();
             resumeGame();
+            var b = teamSpec.length;
+            if (teamRed.length > teamBlue.length) {
+                for (var i = 0; i < b; i++) {
+                    clearTimeout(insertingTimeout);
+                    insertingPlayers = true;
+                    setTimeout(() => {
+                        room.setPlayerTeam(teamSpec[0].id, Team.BLUE);
+                    }, 5 * i);
+                }
+                insertingTimeout = setTimeout(() => {
+                    insertingPlayers = false;
+                }, 5 * b);
+            } else {
+                for (var i = 0; i < b; i++) {
+                    clearTimeout(insertingTimeout);
+                    insertingPlayers = true;
+                    setTimeout(() => {
+                        room.setPlayerTeam(teamSpec[0].id, Team.RED);
+                    }, 5 * i);
+                }
+                insertingTimeout = setTimeout(() => {
+                    insertingPlayers = false;
+                }, 5 * b);
+            }
+            return;
+        }
+        if (streak == 0 && gameState == State.STOP) {
+            if (Math.abs(teamRed.length - teamBlue.length) == 2) {
+                var teamIn = teamRed.length > teamBlue.length ? teamRed : teamBlue;
+                room.setPlayerTeam(teamIn[teamIn.length - 1].id, Team.SPECTATORS)
+            }
+        }
+        if (teamRed.length == teamBlue.length && teamSpec.length < 2) {
+            deactivateChooseMode();
+            resumeGame();
+            return;
+        }
+
+        if (capLeft) {
+            choosePlayer();
+        } else {
+            getSpecList(teamRed.length <= teamBlue.length ? teamRed[0] : teamBlue[0]);
+        }
+    }
+    balanceTeams();
+}
+
+function handlePlayersTeamChange(byPlayer) {
+    if (chooseMode && !removingPlayers && byPlayer == null) {
+        if (Math.abs(teamRed.length - teamBlue.length) == teamSpec.length) {
+            deactivateChooseMode();
+            resumeGame();
+            var b = teamSpec.length;
+            if (teamRed.length > teamBlue.length) {
+                for (var i = 0; i < b; i++) {
+                    clearTimeout(insertingTimeout);
+                    insertingPlayers = true;
+                    setTimeout(() => {
+                        room.setPlayerTeam(teamSpec[0].id, Team.BLUE);
+                    }, 5 * i);
+                }
+                insertingTimeout = setTimeout(() => {
+                    insertingPlayers = false;
+                }, 5 * b);
+            } else {
+                for (var i = 0; i < b; i++) {
+                    clearTimeout(insertingTimeout);
+                    insertingPlayers = true;
+                    setTimeout(() => {
+                        room.setPlayerTeam(teamSpec[0].id, Team.RED);
+                    }, 5 * i);
+                }
+                insertingTimeout = setTimeout(() => {
+                    insertingPlayers = false;
+                }, 5 * b);
+            }
+            return;
+        } else if (
+            (teamRed.length == teamSize && teamBlue.length == teamSize) ||
+            (teamRed.length == teamBlue.length && teamSpec.length < 2)
+        ) {
+            deactivateChooseMode();
+            resumeGame();
+        } else if (teamRed.length <= teamBlue.length && redCaptainChoice != '') {
+            if (redCaptainChoice == 'top') {
+                room.setPlayerTeam(teamSpec[0].id, Team.RED);
+            } else if (redCaptainChoice == 'random') {
+                var r = getRandomInt(teamSpec.length);
+                room.setPlayerTeam(teamSpec[r].id, Team.RED);
+            } else {
+                room.setPlayerTeam(teamSpec[teamSpec.length - 1].id, Team.RED);
+            }
+            return;
+        } else if (teamBlue.length < teamRed.length && blueCaptainChoice != '') {
+            if (blueCaptainChoice == 'top') {
+                room.setPlayerTeam(teamSpec[0].id, Team.BLUE);
+            } else if (blueCaptainChoice == 'random') {
+                var r = getRandomInt(teamSpec.length);
+                room.setPlayerTeam(teamSpec[r].id, Team.BLUE);
+            } else {
+                room.setPlayerTeam(teamSpec[teamSpec.length - 1].id, Team.BLUE);
+            }
+            return;
         } else {
             choosePlayer();
         }
-    } else {
-        balanceTeams();
     }
 }
 
@@ -1576,9 +2041,21 @@ room.onPlayerJoin = function(player) {
     handlePlayersJoin();
 };
 
+function checkCaptainLeave(player) {
+    if (
+        (teamRed.findIndex((red) => red.id == player.id) == 0 && chooseMode && teamRed.length <= teamBlue.length) ||
+        (teamBlue.findIndex((blue) => blue.id == player.id) == 0 && chooseMode && teamBlue.length < teamRed.length)
+    ) {
+        choosePlayer();
+        capLeft = true;
+        setTimeout(() => {
+            capLeft = false;
+        }, 10);
+    }
+}
+
 room.onPlayerLeave = function(player) {
-    // FIX FOR `ReferenceError: checkCaptainLeave is not defined`
-    // The call to the non-existent function has been removed.
+    checkCaptainLeave(player);
     updateTeams();
     handlePlayersLeave();
 };
@@ -1598,13 +2075,126 @@ room.onPlayerTeamChange = function(changedPlayer, byPlayer) {
             }
         }
     }
-    handlePlayersLeave(); // Check balance after team change
+    handlePlayersTeamChange(byPlayer);
 };
 
+function sendAnnouncementTeam(message, team, color, style, mention) {
+    for (let player of team) {
+        room.sendAnnouncement(message, player.id, color, style, mention);
+    }
+}
+
+function teamChat(player, message) {
+    var msgArray = message.split(/ +/).slice(1);
+    var emoji = player.team == Team.RED ? '🔴' : player.team == Team.BLUE ? '🔵' : '⚪';
+    var message = `${emoji} [TEAM] ${player.name}: ${msgArray.join(' ')}`;
+    var team = getTeamArray(player.team, false);
+    var color = player.team == Team.RED ? redColor : player.team == Team.BLUE ? blueColor : null;
+    var style = 'bold';
+    var mention = HaxNotification.CHAT;
+    sendAnnouncementTeam(message, team, color, style, mention);
+}
+
+function startVoteCommand(player, message) {
+    if (voteInProgress) {
+        room.sendAnnouncement(`A vote is already in progress.`, player.id, warningColor, "bold");
+        return;
+    }
+
+    const args = message.split(" ");
+    const command = args[0].toLowerCase();
+    if (args.length < 2 || !args[1].startsWith("#")) {
+        room.sendAnnouncement(`Usage: !votekick #<playerid> OR !votemute #<playerid>`, player.id, errorColor, "bold");
+        return;
+    }
+
+    const targetId = parseInt(args[1].substring(1));
+    const targetPlayer = room.getPlayer(targetId);
+
+    if (!targetPlayer) {
+        room.sendAnnouncement(`Player not found.`, player.id, errorColor, "bold");
+        return;
+    }
+    if (targetPlayer.admin) {
+        room.sendAnnouncement(`You cannot start a vote against an admin.`, player.id, errorColor, "bold");
+        return;
+    }
+    if (targetPlayer.id === player.id) {
+        room.sendAnnouncement(`You cannot start a vote against yourself.`, player.id, errorColor, "bold");
+        return;
+    }
+
+    voteInProgress = true;
+    voteTarget = targetPlayer;
+    voteInitiator = player;
+    voteType = command === '!votekick' || command === '!vk' ? 'kick' : 'mute';
+
+    votes.yes.add(player.id);
+
+    const playingPlayers = players.filter(p => p.team !== Team.SPECTATORS).length;
+    const requiredVotes = Math.ceil(playingPlayers * 0.6); 
+
+    room.sendAnnouncement(
+        `⚖️ ${player.name} has started a vote to ${voteType} ${targetPlayer.name}. (${votes.yes.size}/${requiredVotes} needed)\nType !y to vote YES or !n to vote NO. The vote will end in 30 seconds.`,
+        null, announcementColor, "bold"
+    );
+
+    voteTimeout = setTimeout(() => {
+        if (!voteInProgress) return;
+        room.sendAnnouncement(`Vote to ${voteType} ${targetPlayer.name} has failed (not enough votes).`, null, errorColor, "bold");
+        resetVote();
+    }, 30000); 
+}
+
+function castVoteCommand(player, message) {
+    if (!voteInProgress) {
+        room.sendAnnouncement(`There is no vote in progress.`, player.id, warningColor, "bold");
+        return;
+    }
+    if (votes.yes.has(player.id) || votes.no.has(player.id)) {
+        room.sendAnnouncement(`You have already voted.`, player.id, warningColor, "bold");
+        return;
+    }
+    const vote = message.toLowerCase().trim();
+    if (vote === '!y' || vote === '!yes') {
+        votes.yes.add(player.id);
+    } else if (vote === '!n' || vote === '!no') {
+        votes.no.add(player.id);
+    } else {
+        return;
+    }
+    const playingPlayers = players.filter(p => p.team !== Team.SPECTATORS).length;
+    const requiredVotes = Math.ceil(playingPlayers * 0.6);
+    room.sendAnnouncement(`${player.name} voted ${vote.startsWith('!y') ? 'YES' : 'NO'}. (Yes: ${votes.yes.size}, No: ${votes.no.size})`, null, infoColor, "normal");
+    if (votes.yes.size >= requiredVotes) {
+        room.sendAnnouncement(`Vote to ${voteType} ${voteTarget.name} has PASSED!`, null, successColor, "bold");
+        if (voteTarget) {
+            if (voteType === 'kick') {
+                room.kickPlayer(voteTarget.id, "Kicked by player vote.", false);
+            } else { 
+                let muteObj = new MutePlayer(voteTarget.name, voteTarget.id, authArray[voteTarget.id][0]);
+                muteObj.setDuration(5);
+                room.sendAnnouncement(`${voteTarget.name} has been muted for 5 minutes.`, null, announcementColor, 'bold');
+            }
+        }
+        resetVote();
+    }
+}
+
+function resetVote() {
+    clearTimeout(voteTimeout);
+    voteInProgress = false;
+    voteTarget = null;
+    voteType = '';
+    votes = { yes: new Set(), no: new Set() };
+    voteInitiator = null;
+}
+
 room.onPlayerChat = function(player, message) {
+    const msgArray = message.split(/ +/);
+    const commandStr = msgArray[0].slice(1).toLowerCase();
+
     if (message.startsWith('!')) {
-        const msgArray = message.split(/ +/);
-        const commandStr = msgArray[0].slice(1).toLowerCase();
         let command = getCommand(commandStr);
         if (command && commands[command].roles <= getRole(player)) {
             commands[command].function(player, message);
@@ -1614,14 +2204,23 @@ room.onPlayerChat = function(player, message) {
         return false;
     }
 
+    if (msgArray[0].toLowerCase() == 't') {
+        teamChat(player, message);
+        return false;
+    }
+
     if (muteArray.getByAuth(authArray[player.id][0]) != null) {
         room.sendAnnouncement(`You are muted!`, player.id, errorColor, 'bold', HaxNotification.CHAT);
         return false;
     }
-    
+
     if (gameState !== State.STOP) {
         let pComp = getPlayerComp(player);
         if (pComp != null) pComp.inactivityTicks = 0;
+    }
+    
+    if (chooseMode && teamRed.length > 0 && teamBlue.length > 0) {
+        if(chooseModeFunction(player, message)) return false;
     }
 
     const playerRank = updatePlayerRank(player);
@@ -1651,6 +2250,7 @@ room.onPlayerBallKick = function(player) {
 
 room.onGameStart = function(byPlayer) {
     clearTimeout(startTimeout);
+    clearTimeout(bettingTimeout);
     if (byPlayer != null) clearTimeout(stopTimeout);
     game = new Game();
     possession = [0, 0];
@@ -1663,11 +2263,22 @@ room.onGameStart = function(byPlayer) {
     lastTeamTouched = Team.SPECTATORS;
     teamRedStats = [...teamRed];
     teamBlueStats = [...teamBlue];
+    
+    bettingTimeout = setTimeout(() => {
+        if (gameState === State.PLAY) {
+            bettingOpen = false;
+            room.sendAnnouncement("🔒 Betting is now closed!", null, warningColor, "bold");
+        }
+    }, 15000);
+    room.sendAnnouncement("💰 Betting will close in 15 seconds!", null, infoColor, "normal");
+
     calculateStadiumVariables();
 };
 
 room.onGameStop = function(byPlayer) {
     clearTimeout(stopTimeout);
+    clearTimeout(unpauseTimeout);
+    clearTimeout(bettingTimeout);
     if (byPlayer != null) clearTimeout(startTimeout);
     game.rec = room.stopRecording();
     if (!cancelGameVariable) {
@@ -1678,21 +2289,143 @@ room.onGameStop = function(byPlayer) {
     playSituation = Situation.STOP;
     updateTeams();
 
+    if (players.length >= 2*teamSize) {
+        bettingOpen = true;
+        currentBets = { red: new Map(), blue: new Map() };
+        bettingPot = { red: 0, blue: 0 };
+        room.sendAnnouncement("🔓 Betting is now open for the next match! Use !bet <red|blue> <amount>", null, announcementColor, "bold");
+    } else {
+        bettingOpen = false;
+    }
+
     // After game logic
     if (byPlayer == null && endGameVariable) {
-        // Handle team rotations and new game starts
-        if (players.length >= 2*teamSize) { // Full game
-             if (lastWinner == Team.RED) {
-                blueToSpecButton();
-             } else if (lastWinner == Team.BLUE) {
-                redToSpecButton();
-                setTimeout(swapButton, 10);
-             } else {
+        handlePlayersStop(byPlayer);
+    }
+}
+
+function handlePlayersStop(byPlayer) {
+    if (byPlayer == null && endGameVariable) {
+        if (chooseMode) {
+            if (players.length == 2 * teamSize) {
+                chooseMode = false;
                 resetButton();
-             }
-             setTimeout(topButton, 300);
+                for (var i = 0; i < teamSize; i++) {
+                    clearTimeout(insertingTimeout);
+                    insertingPlayers = true;
+                    setTimeout(() => {
+                        randomButton();
+                    }, 200 * i);
+                }
+                insertingTimeout = setTimeout(() => {
+                    insertingPlayers = false;
+                }, 200 * teamSize);
+                startTimeout = setTimeout(() => {
+                    room.startGame();
+                }, 2000);
+            } else {
+                if (lastWinner == Team.RED) {
+                    blueToSpecButton();
+                } else if (lastWinner == Team.BLUE) {
+                    redToSpecButton();
+                    setTimeout(() => {
+                        swapButton();
+                    }, 10);
+                } else {
+                    resetButton();
+                }
+                clearTimeout(insertingTimeout);
+                insertingPlayers = true;
+                setTimeout(() => {
+                    topButton();
+                }, 300);
+                insertingTimeout = setTimeout(() => {
+                    insertingPlayers = false;
+                }, 300);
+            }
+        } else {
+            if (players.length == 2) {
+                if (lastWinner == Team.BLUE) {
+                    swapButton();
+                }
+                startTimeout = setTimeout(() => {
+                    room.startGame();
+                }, 2000);
+            } else if (players.length == 3 || players.length >= 2 * teamSize + 1) {
+                if (lastWinner == Team.RED) {
+                    blueToSpecButton();
+                } else {
+                    redToSpecButton();
+                    setTimeout(() => {
+                        swapButton();
+                    }, 5);
+                }
+                clearTimeout(insertingTimeout);
+                insertingPlayers = true;
+                setTimeout(() => {
+                    topButton();
+                }, 200);
+                insertingTimeout = setTimeout(() => {
+                    insertingPlayers = false;
+                }, 300);
+                startTimeout = setTimeout(() => {
+                    room.startGame();
+                }, 2000);
+            } else if (players.length == 4) {
+                resetButton();
+                clearTimeout(insertingTimeout);
+                insertingPlayers = true;
+                setTimeout(() => {
+                    randomButton();
+                    setTimeout(() => {
+                        randomButton();
+                    }, 500);
+                }, 500);
+                insertingTimeout = setTimeout(() => {
+                    insertingPlayers = false;
+                }, 2000);
+                startTimeout = setTimeout(() => {
+                    room.startGame();
+                }, 2000);
+            } else if (players.length == 5 || players.length >= 2 * teamSize + 1) {
+                if (lastWinner == Team.RED) {
+                    blueToSpecButton();
+                } else {
+                    redToSpecButton();
+                    setTimeout(() => {
+                        swapButton();
+                    }, 5);
+                }
+                clearTimeout(insertingTimeout);
+                insertingPlayers = true;
+                insertingTimeout = setTimeout(() => {
+                    insertingPlayers = false;
+                }, 200);
+                setTimeout(() => {
+                    topButton();
+                }, 200);
+                activateChooseMode();
+            } else if (players.length == 6) {
+                resetButton();
+                clearTimeout(insertingTimeout);
+                insertingPlayers = true;
+                insertingTimeout = setTimeout(() => {
+                    insertingPlayers = false;
+                }, 1500);
+                setTimeout(() => {
+                    randomButton();
+                    setTimeout(() => {
+                        randomButton();
+                        setTimeout(() => {
+                            randomButton();
+                        }, 500);
+                    }, 500);
+                }, 500);
+                startTimeout = setTimeout(() => {
+                    room.startGame();
+                }, 2000);
+            }
         }
-        startTimeout = setTimeout(() => { room.startGame(); }, 2000);
     }
 };
 
@@ -1725,11 +2458,13 @@ room.onTeamGoal = function(team) {
 
     let scorer = null;
     let assist = null;
+    let celebrationMessage = "";
 
     if (lastTouch) {
         scorer = lastTouch.player;
         if (scorer.team !== team) { // Own Goal
             assist = null;
+            celebrationMessage = `🤦‍♂️ Oops... ${ownGoalMessages[Math.floor(Math.random() * ownGoalMessages.length)]}`;
         } else if (secondLastTouch && secondLastTouch.player.team === team && secondLastTouch.player.id !== scorer.id) {
             assist = secondLastTouch.player;
         }
@@ -1741,17 +2476,31 @@ room.onTeamGoal = function(team) {
     let goalString = `⚽ ${getTimeGame(scores.time)} `;
     if (scorer) {
         if (scorer.team !== team) {
-            goalString += `🤦‍♂️ OWN GOAL by ${scorer.name}!`;
+            goalString += `OWN GOAL by ${scorer.name}!`;
         } else {
             goalString += `Goal by ${scorer.name}!`;
             if (assist) {
                 goalString += ` (Assist: ${assist.name})`;
             }
+            // Add random celebration for normal goals
+            const scorerStats = getPlayerStats(authArray[scorer.id][0]);
+            if (scorerStats.celebration?.enabled !== false) {
+                 if (scorerStats.celebration?.message) {
+                    celebrationMessage = `📝 "${scorerStats.celebration.message}"\n- ${scorer.name}`;
+                } else {
+                    celebrationMessage = `🎉 ${goalCelebrationMessages[Math.floor(Math.random() * goalCelebrationMessages.length)]}`;
+                }
+            }
         }
     } else {
         goalString += `Goal for ${team === Team.RED ? "Red" : "Blue"}!`;
     }
-    room.sendAnnouncement(goalString, null, team == Team.RED ? redColor : blueColor, "bold", HaxNotification.CHAT);
+    
+    let finalAnnouncement = goalString;
+    if(celebrationMessage){
+        finalAnnouncement += `\n${celebrationMessage}`;
+    }
+    room.sendAnnouncement(finalAnnouncement, null, team == Team.RED ? redColor : blueColor, "bold", HaxNotification.CHAT);
 
     // Update coins for scorer/assister
     if (scorer && scorer.team === team) {
@@ -1882,17 +2631,81 @@ function stadiumCommand(player, message) {
     }
 }
 
+// Variables to manage the animated "Prism Ball"
+var activeAnimatedBallSkin = null;
+var rainbowColorIndex = 0;
+
+function setBallSkin(skinId) {
+    try {
+        activeAnimatedBallSkin = null;
+        const defaultColor = parseInt(currentMapObj.ballPhysics.color, 16);
+
+        if (!skinId) {
+            room.setDiscProperties(0, { color: defaultColor });
+            return;
+        }
+
+        const skinData = shopItems.find(item => item.id === skinId);
+        if (!skinData || skinData.type !== 'ballskin') {
+            room.setDiscProperties(0, { color: defaultColor });
+            return;
+        }
+
+        if (skinData.colors) {
+            activeAnimatedBallSkin = skinId;
+            rainbowColorIndex = 0; 
+            room.setDiscProperties(0, { color: parseInt(skinData.colors[0], 16) });
+        }
+    } catch (error) {
+        console.log(`Error in setBallSkin: ${error}`);
+        room.setDiscProperties(0, { color: parseInt(currentMapObj.ballPhysics.color, 16) });
+    }
+}
+
+function triggerEmote(emoteId, player) {
+    const pOriginal = room.getPlayerDiscProperties(player.id);
+    if (!pOriginal) return;
+
+    switch(emoteId) {
+        case 'em_big':
+            room.setPlayerDiscProperties(player.id, { radius: pOriginal.radius * 2.5 });
+            setTimeout(() => room.setPlayerDiscProperties(player.id, { radius: pOriginal.radius }), 3000);
+            break;
+        case 'em_tiny':
+            room.setPlayerDiscProperties(player.id, { radius: pOriginal.radius / 2 });
+            setTimeout(() => room.setPlayerDiscProperties(player.id, { radius: pOriginal.radius }), 3000);
+            break;
+        case 'em_ghost':
+            room.setPlayerDiscProperties(player.id, { radius: 1 });
+            setTimeout(() => room.setPlayerDiscProperties(player.id, { radius: pOriginal.radius }), 3000);
+            break;
+    }
+}
+
+
 // Team Colors and Kit Logic
 const TeamColors = {
     red: {
+        classic: { angle: 60, textColor: 0xFFFFFF, colors: [0xFF1717, 0x770000, 0x330000] },
         madrid: { angle: 60, textColor: 0xD4AF37, colors: [0xFFFFFF, 0xF5F5F5, 0xE1E1E1] },
         milan: { angle: 180, textColor: 0xFFFFFF, colors: [0xFF3333, 0x000000, 0xFF3333] },
-        classic: { angle: 60, textColor: 0xFFFFFF, colors: [0xFF1717, 0x770000, 0x330000] },
+        morocco: { angle: 0, textColor: 0xFFFFFF, colors: [0xC1272D, 0x006233, 0xC1272D] },
+        algeria: { angle: 90, textColor: 0xFFFFFF, colors: [0x006233, 0xFFFFFF, 0xE8112D] },
+        russia: { angle: 90, textColor: 0xFFFFFF, colors: [0xFFFFFF, 0x0039A6, 0xD52B1E] },
+        brazil: { angle: 0, textColor: 0x009C3B, colors: [0xFFDF00, 0xFFDF00, 0xFFDF00] },
+        argentina: { angle: 90, textColor: 0x000000, colors: [0x75AADB, 0xFFFFFF, 0x75AADB] },
+        france: { angle: 90, textColor: 0xFFFFFF, colors: [0x002395, 0xFFFFFF, 0xED2939] },
     },
     blue: {
-        madrid: { angle: 60, textColor: 0xFFFFFF, colors: [0x00529F, 0x004180, 0x003060] }, // Away Kit
-        milan: { angle: 180, textColor: 0xFFFFFF, colors: [0xFF3333, 0x000000, 0xFF3333] }, // Same for both
         classic: { angle: 60, textColor: 0xFFFFFF, colors: [0x0080FF, 0x004077, 0x002033] },
+        madrid: { angle: 60, textColor: 0xFFFFFF, colors: [0x00529F, 0x004180, 0x003060] }, 
+        milan: { angle: 180, textColor: 0xFFFFFF, colors: [0xFF3333, 0x000000, 0xFF3333] },
+        morocco: { angle: 0, textColor: 0xFFFFFF, colors: [0xC1272D, 0x006233, 0xC1272D] },
+        algeria: { angle: 90, textColor: 0xFFFFFF, colors: [0x006233, 0xFFFFFF, 0xE8112D] },
+        russia: { angle: 90, textColor: 0xFFFFFF, colors: [0xFFFFFF, 0x0039A6, 0xD52B1E] },
+        brazil: { angle: 0, textColor: 0x009C3B, colors: [0xFFDF00, 0xFFDF00, 0xFFDF00] },
+        argentina: { angle: 90, textColor: 0x000000, colors: [0x75AADB, 0xFFFFFF, 0x75AADB] },
+        france: { angle: 90, textColor: 0xFFFFFF, colors: [0x002395, 0xFFFFFF, 0xED2939] },
     }
 };
 
